@@ -35,7 +35,9 @@ export class ConflictError extends Error {
   }
 }
 
-const LOCAL_DB_PATH = path.join(process.cwd(), '.minimuseum-local-db.json');
+const LOCAL_DB_PATH = process.env.VERCEL
+  ? path.join('/tmp', '.minimuseum-local-db.json')
+  : path.join(process.cwd(), '.minimuseum-local-db.json');
 const COMPONENT_ID_REGEX = /^[A-Z0-9_-]{1,32}$/;
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
