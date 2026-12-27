@@ -1,0 +1,66 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    background-color: #F7F6F1;
+    color: #1F2421;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade {
+  animation: fadeUp 0.2s ease-out;
+}
+
+/* Custom subtle museum scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(47, 72, 56, 0.22);
+  border-radius: 99px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(47, 72, 56, 0.38);
+}
+
+.btn-museum-outline {
+  background: #ffffff;
+  color: #2F4838;
+  border: 1px solid rgba(47, 72, 56, 0.38);
+  transition: all 0.16s ease;
+}
+
+.btn-museum-outline:hover {
+  background: #2F4838;
+  color: #ffffff;
+  border-color: #2F4838;
+}

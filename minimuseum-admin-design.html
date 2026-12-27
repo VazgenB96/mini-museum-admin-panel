@@ -1,0 +1,2120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mini Museum Admin Panel — Design Prototype (Desktop & Mobile)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600;700&family=Noto+Sans+Armenian:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            museum: {
+              50: '#F7F6F1',
+              100: '#EDF2EE',
+              200: '#D8E3DB',
+              300: '#B5C8BA',
+              500: '#3E5E4A',
+              600: '#2F4838',
+              700: '#23372A',
+              800: '#1C2B21',
+              900: '#142018',
+            },
+            gold: {
+              50: '#F7F1E3',
+              100: '#EFE3C6',
+              400: '#C9A96E',
+              500: '#B59150',
+              600: '#9A783C',
+            },
+            ink: {
+              900: '#1F2421',
+              700: '#3D4540',
+              500: '#5C645E',
+              400: '#848D87',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans Armenian', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            serif: ['Cormorant Garamond', 'Georgia', 'serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', 'Noto Sans Armenian', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #EAE7DF;
+      color: #1F2421;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    /* Mobile Phone Frame when Mobile preview mode is active */
+    .phone-frame {
+      width: 390px;
+      max-width: 100%;
+      height: 820px;
+      margin: 20px auto 32px;
+      border: 10px solid #1C2B21;
+      border-radius: 40px;
+      overflow: hidden;
+      box-shadow: 0 28px 70px rgba(28, 43, 33, 0.25), 0 0 0 1px rgba(47, 72, 56, 0.16);
+      background: #F7F6F1;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+    .phone-frame .app-scroll {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+    }
+    .phone-frame .app-scroll::-webkit-scrollbar { width: 4px; }
+    .phone-frame .app-scroll::-webkit-scrollbar-thumb { background: rgba(47, 72, 56, 0.22); border-radius: 99px; }
+
+    /* Force mobile responsive classes inside .phone-frame regardless of desktop viewport */
+    .phone-frame .desktop-only { display: none !important; }
+    .phone-frame .mobile-only { display: flex !important; }
+    .phone-frame .mobile-only-block { display: block !important; }
+    .phone-frame .layout-grid { display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 14px !important; }
+    .phone-frame .sidebar-col,
+    .phone-frame main { width: 100% !important; max-width: 100% !important; position: static !important; }
+    .phone-frame .mob-stack { flex-direction: column !important; align-items: stretch !important; }
+    .phone-frame .main-container { padding: 12px 12px 24px !important; max-width: 100% !important; }
+    .phone-frame .new-sell-grid { display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 14px !important; }
+    .phone-frame .overview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+    .phone-frame .form-grid-3 { grid-template-columns: 1fr !important; }
+    .phone-frame .form-grid-2 { grid-template-columns: 1fr !important; }
+    .phone-frame .form-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+    .phone-frame .header-inner { padding: 0 12px !important; height: 56px !important; gap: 8px !important; }
+    .phone-frame .admin-badge { display: none !important; }
+    .phone-frame .modal-overlay { position: absolute !important; }
+    .phone-frame .mobile-bottom-nav { display: flex !important; position: sticky !important; bottom: 0 !important; left: 0 !important; right: 0 !important; width: 100% !important; }
+    .phone-frame .sidebar-col { display: none; }
+    .phone-frame .sidebar-col.open { display: flex !important; flex-direction: column; }
+    .phone-frame #toast { position: absolute !important; bottom: 68px !important; right: 12px !important; left: 12px !important; }
+
+    /* Desktop defaults */
+    .mobile-only { display: none; }
+    .mobile-only-block { display: none; }
+    .mobile-bottom-nav { display: none; }
+
+    @media (max-width: 1023px) {
+      .desktop-only { display: none !important; }
+      .mobile-only { display: flex !important; }
+      .mobile-only-block { display: block !important; }
+      .sidebar-col { display: none; }
+      .sidebar-col.open { display: flex !important; flex-direction: column; }
+      .mobile-bottom-nav { display: flex !important; }
+      .main-container { padding-bottom: 84px !important; }
+    }
+
+    /* Subtle animations */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade { animation: fadeUp 0.22s ease-out; }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(47, 72, 56, 0.22); border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(47, 72, 56, 0.38); }
+
+    /* Mini Museum outline button */
+    .btn-museum-outline {
+      background: #FFFFFF;
+      color: #2F4838;
+      border: 1px solid rgba(47, 72, 56, 0.38);
+      transition: all 0.16s ease;
+    }
+    .btn-museum-outline:hover {
+      background: #2F4838;
+      color: #FFFFFF;
+      border-color: #2F4838;
+    }
+
+    /* Preset chip active state */
+    .price-preset-active {
+      background: #2F4838 !important;
+      color: #FFFFFF !important;
+      border-color: #2F4838 !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen">
+
+  <!-- PROTOTYPE VIEWPORT SWITCHER BAR -->
+  <div class="sticky top-0 z-50 bg-[#1C2B21] text-white border-b border-white/10 px-4 py-2.5 flex items-center justify-between gap-3">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <span class="w-2 h-2 rounded-full bg-[#B59150] shrink-0 shadow-[0_0_8px_rgba(181,145,80,0.75)]"></span>
+      <span class="text-xs sm:text-sm font-medium tracking-wide truncate">
+        Mini Museum Admin Panel <span class="text-white/50 font-normal">· @minimuseum_yvn · Interactive Prototype</span>
+      </span>
+    </div>
+    <div class="flex items-center bg-white/10 p-0.5 rounded-lg shrink-0">
+      <button id="mode-desktop" onclick="setViewport('desktop')" class="px-3 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition bg-[#2F4838] text-white shadow-sm">
+        <i data-lucide="monitor" class="w-3.5 h-3.5"></i>
+        <span>Desktop</span>
+      </button>
+      <button id="mode-mobile" onclick="setViewport('mobile')" class="px-3 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition text-white/75 hover:text-white">
+        <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+        <span>Mobile (390px)</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- APP SHELL -->
+  <div id="preview-shell" class="min-h-[calc(100vh-45px)] bg-[#F7F6F1] transition-all duration-300">
+    <div class="app-scroll relative min-h-full">
+
+      <!-- TOP HEADER -->
+      <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#2F4838]/12">
+        <div class="header-inner max-w-[1440px] mx-auto px-5 sm:px-7 h-16 flex items-center justify-between gap-4">
+          <!-- Brand Emblem & Serif Wordmark -->
+          <div class="flex items-center gap-2.5">
+            <button onclick="navigate('details')" class="flex items-center gap-2.5 focus:outline-none group text-left">
+              <!-- Classical Museum Oval Crest SVG -->
+              <svg class="w-8 h-9 shrink-0 transition-transform group-hover:scale-[1.03]" viewBox="0 0 36 42" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <ellipse cx="18" cy="21" rx="16" ry="19" fill="#EDF2EE" stroke="#2F4838" stroke-width="1.4" />
+                <ellipse cx="18" cy="21" rx="12.5" ry="15.5" stroke="#B59150" stroke-width="0.9" stroke-dasharray="1.8 1.4" />
+                <path d="M12.5 26.5V15.8L18 22.3L23.5 15.8V26.5" stroke="#2F4838" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" />
+                <circle cx="18" cy="11.5" r="1.4" fill="#B59150" />
+              </svg>
+              <div class="leading-none">
+                <div class="font-serif text-[19px] sm:text-[21px] font-semibold tracking-[0.16em] text-[#2F4838] leading-none">MINI MUSEUM</div>
+                <div class="text-[9.5px] tracking-[0.2em] uppercase text-[#B59150] font-semibold mt-0.5">Atelier &amp; Gallery</div>
+              </div>
+            </button>
+            <span class="admin-badge hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-widest bg-[#F7F1E3] text-[#9A783C] border border-[#B59150]/25 ml-1">
+              Admin
+            </span>
+          </div>
+
+          <!-- Desktop Center Navigation -->
+          <nav class="desktop-only flex items-center gap-1 bg-[#F7F6F1] p-1 rounded-xl border border-[#2F4838]/12">
+            <button data-nav="details" onclick="navigate('details')" class="nav-pill px-3.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition">
+              <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+              <span>Details</span>
+            </button>
+            <button data-nav="add" onclick="navigate('add')" class="nav-pill px-3.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition">
+              <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+              <span>Add Detail</span>
+            </button>
+            <button data-nav="sells" onclick="navigate('sells')" class="nav-pill px-3.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition">
+              <i data-lucide="receipt" class="w-3.5 h-3.5"></i>
+              <span>Sales History</span>
+            </button>
+            <button data-nav="stock" onclick="navigate('stock')" class="nav-pill px-3.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition">
+              <i data-lucide="boxes" class="w-3.5 h-3.5"></i>
+              <span>Quick Stock</span>
+            </button>
+          </nav>
+
+          <!-- Right Actions -->
+          <div class="flex items-center gap-2">
+            <!-- Mobile Stats Toggle -->
+            <button id="btn-mobile-stats" onclick="toggleMobileSidebar()" class="mobile-only items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#EDF2EE] text-[#2F4838] border border-[#2F4838]/15 hover:bg-[#D8E3DB] transition">
+              <i data-lucide="bar-chart-2" class="w-3.5 h-3.5"></i>
+              <span>Stats</span>
+            </button>
+
+            <!-- Primary CTA: New Sale -->
+            <button onclick="openNewSale()" class="px-3 sm:px-4 py-2 rounded-lg bg-[#2F4838] hover:bg-[#23372A] text-white text-xs sm:text-[13px] font-medium whitespace-nowrap flex items-center gap-1.5 shadow-sm shadow-[#2F4838]/20 transition active:scale-[0.98]">
+              <i data-lucide="frame" class="w-3.5 h-3.5 shrink-0 text-[#EFE3C6]"></i>
+              <span>New Sale</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- MAIN BODY -->
+      <div class="main-container max-w-[1440px] mx-auto px-5 sm:px-7 py-5">
+
+        <!-- Mobile Quick Live Strip -->
+        <div class="mobile-only-block mb-3">
+          <button onclick="toggleMobileSidebar()" class="w-full bg-white rounded-xl border border-[#2F4838]/12 px-3.5 py-2.5 flex items-center justify-between text-left shadow-[0_1px_2px_rgba(31,36,33,0.03)]">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-8 h-8 rounded-lg bg-[#EDF2EE] text-[#2F4838] flex items-center justify-center shrink-0">
+                <i data-lucide="sparkles" class="w-4 h-4"></i>
+              </div>
+              <div class="min-w-0">
+                <div class="text-[10px] uppercase tracking-wider text-ink-400 font-medium">Live Overview</div>
+                <div class="text-xs font-semibold text-ink-900 tabular-nums truncate">
+                  <span id="mob-strip-stock">0</span> pcs left · <span id="mob-strip-income" class="text-[#2F4838]">+0 ֏</span>
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1 text-[11px] font-medium text-[#2F4838] shrink-0">
+              <span id="mob-strip-label">Details</span>
+              <i id="mob-strip-chevron" data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform"></i>
+            </div>
+          </button>
+        </div>
+
+        <div class="layout-grid grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+          <!-- LEFT SIDEBAR: LIVE INVENTORY & SALES CARDS -->
+          <aside id="sidebar-col" class="sidebar-col lg:col-span-3 space-y-4 lg:sticky lg:top-[84px]">
+
+            <!-- Inventory Live Card -->
+            <section class="bg-white rounded-2xl border border-[#2F4838]/12 p-4 shadow-[0_2px_10px_rgba(47,72,56,0.03)]">
+              <div class="flex items-center justify-between mb-3.5">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-8 h-8 rounded-lg bg-[#EDF2EE] text-[#2F4838] flex items-center justify-center">
+                    <i data-lucide="package" class="w-4 h-4"></i>
+                  </div>
+                  <div>
+                    <h2 class="text-sm font-semibold text-ink-900 leading-tight">Inventory</h2>
+                    <p class="text-[11px] text-ink-400">Live details stock</p>
+                  </div>
+                </div>
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2 mb-3.5">
+                <div>
+                  <label class="block text-[10px] font-medium uppercase tracking-wider text-ink-400 mb-1">Category</label>
+                  <select id="stock-filter-cat" onchange="renderSidebarStats()" class="w-full h-8 px-2 text-xs rounded-lg bg-[#F7F6F1] border border-[#2F4838]/15 text-ink-900 focus:outline-none focus:border-[#2F4838]"></select>
+                </div>
+                <div>
+                  <label class="block text-[10px] font-medium uppercase tracking-wider text-ink-400 mb-1">Status</label>
+                  <select id="stock-filter-status" onchange="renderSidebarStats()" class="w-full h-8 px-2 text-xs rounded-lg bg-[#F7F6F1] border border-[#2F4838]/15 text-ink-900 focus:outline-none focus:border-[#2F4838]">
+                    <option value="All">All</option>
+                    <option value="In Stock">In Stock</option>
+                    <option value="On The Way">On The Way</option>
+                    <option value="Low / Out">Low / Out</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="space-y-2.5 pt-2.5 border-t border-[#2F4838]/10 text-xs">
+                <div class="flex items-center justify-between">
+                  <span class="text-ink-500">Total Remaining</span>
+                  <span id="stat-remaining" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#EDF2EE] text-[#2F4838] tabular-nums">0 pcs</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-ink-500">Total Used</span>
+                  <span id="stat-used" class="font-semibold text-ink-900 tabular-nums">0 pcs</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-ink-500">Low / Out of Stock</span>
+                  <span id="stat-low-out" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#F7F1E3] text-[#9A783C] tabular-nums">0 items</span>
+                </div>
+                <div class="flex items-center justify-between pt-2 border-t border-dashed border-[#2F4838]/12">
+                  <span class="text-ink-500">Stock Value</span>
+                  <span id="stat-stock-value" class="font-semibold text-ink-900 tabular-nums">0 ֏</span>
+                </div>
+              </div>
+            </section>
+
+            <!-- Sales & Income Live Card -->
+            <section class="bg-white rounded-2xl border border-[#2F4838]/12 p-4 shadow-[0_2px_10px_rgba(47,72,56,0.03)]">
+              <div class="flex items-center justify-between mb-3.5">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-8 h-8 rounded-lg bg-[#F7F1E3] text-[#9A783C] flex items-center justify-center">
+                    <i data-lucide="trending-up" class="w-4 h-4"></i>
+                  </div>
+                  <div>
+                    <h2 class="text-sm font-semibold text-ink-900 leading-tight">Sales &amp; Income</h2>
+                    <p class="text-[11px] text-ink-400">Net profit &amp; margin</p>
+                  </div>
+                </div>
+                <span class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#EDF2EE] text-[#2F4838]">Live</span>
+              </div>
+
+              <!-- Highlighted Net Income Banner -->
+              <div class="rounded-xl bg-[#F7F6F1] border border-[#2F4838]/10 p-3 mb-3">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="text-[11px] text-ink-500">Net Income</span>
+                  <span id="stat-income-margin" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white text-[#2F4838] border border-[#2F4838]/15 tabular-nums">0%</span>
+                </div>
+                <div id="stat-net-income" class="text-xl font-bold text-[#2F4838] tabular-nums tracking-tight">0 ֏</div>
+                <div class="w-full h-1.5 bg-white rounded-full mt-2 overflow-hidden">
+                  <div id="stat-margin-bar" class="h-full bg-[#B59150] rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+              </div>
+
+              <div class="space-y-2 text-xs">
+                <div class="flex items-center justify-between">
+                  <span class="text-ink-500">Total Revenue</span>
+                  <span id="stat-revenue" class="font-semibold text-ink-900 tabular-nums">0 ֏</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-ink-500">Components &amp; Extra Cost</span>
+                  <span id="stat-total-cost" class="font-medium text-rose-600 tabular-nums">0 ֏</span>
+                </div>
+                <div class="flex items-center justify-between pt-2 border-t border-dashed border-[#2F4838]/12">
+                  <span class="text-ink-500">Museums Sold</span>
+                  <span id="stat-museums-sold" class="font-semibold text-ink-900 tabular-nums">0</span>
+                </div>
+              </div>
+            </section>
+          </aside>
+
+          <!-- RIGHT MAIN CONTENT AREA -->
+          <main class="lg:col-span-9 min-w-0">
+
+            <!-- ================= PAGE: DETAILS (/) ================= -->
+            <div id="page-details" class="page-view animate-fade space-y-4">
+              <!-- Page Header + Filters Card -->
+              <div class="bg-white rounded-2xl border border-[#2F4838]/12 p-4 sm:p-5 shadow-[0_2px_10px_rgba(47,72,56,0.03)]">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <h1 class="text-lg sm:text-xl font-semibold text-ink-900 tracking-tight">Details Inventory</h1>
+                      <span id="details-count-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#EDF2EE] text-[#2F4838] border border-[#2F4838]/15 tabular-nums">31</span>
+                    </div>
+                    <p class="text-xs text-ink-500 mt-0.5">Track miniature frames, statues, figures, lights, papers, and atelier materials</p>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <button onclick="navigate('add')" class="px-3.5 py-2 rounded-lg text-xs font-medium whitespace-nowrap btn-museum-outline flex items-center gap-1.5">
+                      <i data-lucide="plus" class="w-3.5 h-3.5 shrink-0"></i>
+                      <span>Add Detail</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Search & Filters -->
+                <div class="mob-stack flex flex-col sm:flex-row gap-2.5">
+                  <div class="relative flex-1">
+                    <i data-lucide="search" class="w-4 h-4 text-ink-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                    <input
+                      id="search-details"
+                      type="text"
+                      oninput="renderDetails()"
+                      placeholder="Search by ID, detail name, category, or note..."
+                      class="w-full h-9 pl-9 pr-3 text-xs rounded-lg bg-[#F7F6F1] border border-[#2F4838]/15 text-ink-900 placeholder:text-ink-400 focus:outline-none focus:bg-white focus:border-[#2F4838] transition"
+                    />
+                  </div>
+                  <div class="grid grid-cols-2 sm:flex items-center gap-2">
+                    <select id="filter-detail-cat" onchange="renderDetails()" class="h-9 px-2.5 text-xs rounded-lg bg-[#F7F6F1] border border-[#2F4838]/15 text-ink-900 focus:outline-none focus:border-[#2F4838]"></select>
+                    <select id="filter-detail-status" onchange="renderDetails()" class="h-9 px-2.5 text-xs rounded-lg bg-[#F7F6F1] border border-[#2F4838]/15 text-ink-900 focus:outline-none focus:border-[#2F4838]">
+                      <option value="All">All Status</option>
+                      <option value="In Stock">In Stock</option>
+                      <option value="On The Way">On The Way</option>
+                      <option value="Low Stock">Low Stock (≤ 2)</option>
+                      <option value="Out Stock">Out Stock</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Desktop Table -->
+              <div class="desktop-only bg-white rounded-2xl border border-[#2F4838]/12 overflow-hidden shadow-[0_2px_10px_rgba(47,72,56,0.03)]">
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left border-collapse">
+                    <thead>
+                      <tr class="bg-[#F7F6F1]/90 border-b border-[#2F4838]/10 text-[10px] font-semibold uppercase tracking-wider text-ink-500">
+                        <th class="py-3 pl-4 pr-2">Photo</th>
+                        <th class="py-3 px-2">ID</th>
+                        <th class="py-3 px-2">Category</th>
+                        <th class="py-3 px-2">Detail</th>
+                        <th class="py-3 px-2 text-center">Remaining</th>
+                        <th class="py-3 px-2 text-center">Used</th>
+                        <th class="py-3 px-2 text-right">Unit Cost</th>
+                        <th class="py-3 px-2">Status</th>
+                        <th class="py-3 pl-2 pr-4 text-right">Controls</th>
+                      </tr>
+                    </thead>
+                    <tbody id="details-table-body" class="divide-y divide-[#2F4838]/8 text-xs"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- Mobile Cards -->
+              <div id="details-mobile-cards" class="mobile-only-block space-y-2.5"></div>
+            </div>
+
+            <!-- ================= PAGE: ADD DETAIL (/add) ================= -->
+            <div id="page-add" class="page-view hidden animate-fade">
+              <div class="bg-white rounded-2xl border border-[#2F4838]/12 p-5 sm:p-6 shadow-[0_2px_10px_rgba(47,72,56,0.03)]">
+                <div class="flex items-center justify-between pb-4 mb-5 border-b border-[#2F4838]/10">
+                  <div>
+                    <h1 class="text-lg font-semibold text-ink-900">Add New Detail</h1>
+                    <p class="text-xs text-ink-500 mt-0.5">Register a new miniature component or material in Mini Museum stock</p>
+                  </div>
+                  <button onclick="navigate('details')" class="text-xs font-medium text-ink-500 hover:text-[#2F4838] flex items-center gap-1">
+                    <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Back
+                  </button>
+                </div>
+
+                <form id="form-add-detail" onsubmit="handleAddDetail(event)" class="space-y-4">
+                  <!-- Photo Upload with Live Preview & Remove -->
+                  <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4 p-4 rounded-xl bg-[#F7F6F1] border border-dashed border-[#2F4838]/25">
+                    <div id="add-photo-preview" class="w-20 h-20 rounded-xl bg-white border border-[#2F4838]/15 flex items-center justify-center overflow-hidden shrink-0 text-[#2F4838]/40">
+                      <i data-lucide="image-plus" class="w-6 h-6"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                      <div class="text-xs font-semibold text-ink-900">Detail Photo</div>
+                      <p class="text-[11px] text-ink-500 mt-0.5 mb-2.5">PNG, JPG or WebP · Optional reference photo for quick identification</p>
+                      <div class="flex flex-wrap items-center gap-2">
+                        <label class="cursor-pointer px-3 py-1.5 rounded-lg bg-white border border-[#2F4838]/30 text-[#2F4838] hover:bg-[#2F4838] hover:text-white text-xs font-medium transition inline-flex items-center gap-1.5">
+                          <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                          <span>Choose Photo</span>
+                          <input id="add-photo-input" type="file" accept="image/*" class="hidden" onchange="handlePhotoPreview(event, 'add')" />
+                        </label>
+                        <button type="button" id="add-photo-remove" onclick="clearPhoto('add')" class="hidden px-3 py-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-medium transition inline-flex items-center gap-1">
+                          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                          <span>Remove</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="form-grid-2 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                      <label class="block text-[11px] font-medium text-ink-700 mb-1">Category *</label>
+                      <select id="add-cat" class="w-full h-9 px-3 text-xs rounded-lg bg-[#F7F6F1] border border-[#2F4838]/15 focus:bg-white focus:border-[#2F4838] focus:outline-none"></select>
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-medium text-ink-700 mb-1">Detail ID *</label>
+                      <input id="add-id" required placeholder="e.g. FR-06" class="w-full h-9 px-3 text-xs font-semibold uppercase rounded-lg bg-[#F7F6F1] border border-[#2F4838]/15 text-[#2F4838] focus:bg-white focus:border-[#2F4838] focus:outline-none" />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label class="block text-[11px] font-medium text-ink-700 mb-1">Detail Name *</label>
+                    <input id="add-title" required placeholder="e.g. բրոնզագույն ռամկա" class="w-full h-9 px-3 text-xs rounded-lg bg-[#F7F6F1] border border-[#2F4838]/15 focus:bg-white focus:border-[#2F4838] focus:outline-none" />
+                  </div>
+
+                  <div class="form-grid-3 grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                    <div>
+                      <label class="block text-[11px] font-medium text-ink-700 mb-1">Remaining Count</label>
+                      <input id="add-count" type="number" min="0" value="10" class="w-full h-9 px-3 text-xs tabular-nums rounded-lg bg-[#F7F6F1] border border-[#2F4838]/15 focus:bg-white focus:border-[#2F4838] focus:outline-none" />
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-medium text-ink-700 mb-1">Used Count</label>
+                      <input id="add-used" type="number" min="0" value="0" class="w-full h-9 px-3 text-xs tabular-nums rounded-lg bg-[#F7F6F1] border border-[#2F4838]/15 focus:bg-white focus:border-[#2F4838] focus:outline-none" />
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-medium text-ink-700 mb-1">Unit Cost (AMD, Optional)</label>
+                      <input id="add-cost" type="number" min="0" value="0" placeholder="0" class="w-full h-9 px-3 text-xs tabular-nums rounded-lg bg-[#F7F6F1] border border-[#2F4838]/15 focus:bg-white focus:border-[#2F4838] focus:outline-none" />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label class="block text-[11px] font-medium text-ink-700 mb-1">Note <span class="text-ink-400 font-normal">(Optional)</span></label>
+                    <textarea id="add-note" rows="2" placeholder="Supplier note, arrival date, or design remark..." class="w-full p-3 text-xs rounded-lg bg-[#F7F6F1] border border-[#2F4838]/15 focus:bg-white focus:border-[#2F4838] focus:outline-none resize-none"></textarea>
+                  </div>
+
+                  <label class="flex items-center justify-between p-3 rounded-xl bg-[#F7F6F1] border border-[#2F4838]/10 cursor-pointer">
+                    <div>
+                      <div class="text-xs font-medium text-ink-900">On The Way</div>
+                      <div class="text-[11px] text-ink-500">Mark this detail as currently ordered / in transit</div>
+                    </div>
+                    <input id="add-onway" type="checkbox" class="w-4 h-4 accent-[#2F4838] rounded" />
+                  </label>
+
+                  <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-[#2F4838]/10">
+                    <button type="button" onclick="navigate('details')" class="px-4 py-2 rounded-lg text-xs font-medium text-ink-700 hover:bg-[#F7F6F1] transition">Cancel</button>
+                    <button type="submit" class="px-5 py-2 rounded-lg bg-[#2F4838] hover:bg-[#23372A] text-white text-xs font-medium shadow-sm transition">Add Detail</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+
+            <!-- ================= PAGE: NEW SALE — MUSEUM BUILDER (/newSell) ================= -->
+            <div id="page-new-sale" class="page-view hidden animate-fade">
+              <div class="new-sell-grid grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+                <!-- Left: Museum Order & Used Details -->
+                <div class="lg:col-span-7 bg-white rounded-2xl border border-[#2F4838]/12 p-5 shadow-[0_2px_10px_rgba(47,72,56,0.03)] space-y-4">
+                  <div class="flex items-center justify-between pb-3 border-b border-[#2F4838]/10">
+                    <div>
+                      <div class="flex items-center gap-2">
+                        <h1 class="text-base sm:text-lg font-semibold text-ink-900">New Sale — Museum Builder</h1>
+                      </div>
+                      <p class="text-[11px] text-ink-500">Assemble a custom Mini Museum and deduct every used component from stock</p>
+                    </div>
+                    <button onclick="navigate('details')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-ink-500 hover:text-[#2F4838] hover:bg-[#F7F6F1] flex items-center gap-1 transition">
+                      <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Back
+                    </button>
+                  </div>
+
+                  <!-- Museum Theme / Title -->
+                  <div>
+                    <label class="block text-[11px] font-medium text-ink-700 mb-1">Museum Title / Theme <span class="text-ink-400 font-normal">(Optional)</span></label>
+                    <input id="sale-theme" placeholder="e.g. 7 Photos + Statue — Red Gallery Theme" class="w-full h-9 px-3 text-xs rounded-lg bg-[#F7F6F1] border border-[#2F4838]/15 focus:bg-white focus:border-[#2F4838] focus:outline-none" />
+                  </div>
+
+                  <!-- Quick Price Presets + Sale Price & Extra Cost -->
+                  <div class="p-3.5 rounded-xl bg-[#F7F6F1] border border-[#2F4838]/12 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-[11px] font-semibold uppercase tracking-wider text-[#2F4838]">Quick Price Presets</span>
+                      <span class="text-[10px] text-ink-400">Select or enter custom price</span>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                      <button type="button" data-price-preset="13900" onclick="applyPricePreset(13900)" class="price-preset-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-white border border-[#2F4838]/20 text-ink-900 hover:border-[#2F4838] transition">
+                        7 Photos · <span class="tabular-nums font-semibold">13,900 ֏</span>
+                      </button>
+                      <button type="button" data-price-preset="16900" onclick="applyPricePreset(16900)" class="price-preset-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-white border border-[#2F4838]/20 text-ink-900 hover:border-[#2F4838] transition">
+                        7 Photos + Statue &amp; Decor · <span class="tabular-nums font-semibold">16,900 ֏</span>
+                      </button>
+                      <button type="button" data-price-preset="custom" onclick="applyPricePreset('custom')" class="price-preset-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-white border border-[#2F4838]/20 text-ink-700 hover:border-[#2F4838] transition">
+                        Custom
+                      </button>
+                    </div>
+                    <div class="form-grid-2 grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                      <div>
+                        <label class="block text-[11px] font-medium text-[#2F4838] mb-1">Sale Price (AMD) *</label>
+                        <input id="sale-price" type="number" min="0" value="16900" oninput="onSalePriceManualInput()" class="w-full h-9 px-3 text-xs font-semibold tabular-nums text-[#2F4838] rounded-lg bg-white border border-[#2F4838]/25 focus:border-[#2F4838] focus:outline-none" />
+                      </div>
+                      <div>
+                        <label class="block text-[11px] font-medium text-ink-700 mb-1">Extra / Delivery Cost (AMD) <span class="text-ink-400 font-normal">(Optional)</span></label>
+                        <input id="sale-extra-cost" type="number" min="0" value="0" oninput="renderSaleSummary()" placeholder="0" class="w-full h-9 px-3 text-xs tabular-nums rounded-lg bg-white border border-[#2F4838]/20 focus:border-[#2F4838] focus:outline-none" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Customer, Phone, Sale Date -->
+                  <div class="form-grid-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label class="block text-[11px] font-medium text-ink-700 mb-1">Customer <span class="text-ink-400 font-normal">(Optional)</span></label>
+                      <input id="sale-customer" placeholder="Customer name" class="w-full h-9 px-3 text-xs rounded-lg bg-[#F7F6F1] border border-[#2F4838]/15 focus:bg-white focus:border-[#2F4838] focus:outline-none" />
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-medium text-ink-700 mb-1">Phone <span class="text-ink-400 font-normal">(Optional)</span></label>
+                      <input id="sale-phone" placeholder="09X XXX XXX" class="w-full h-9 px-3 text-xs rounded-lg bg-[#F7F6F1] border border-[#2F4838]/15 focus:bg-white focus:border-[#2F4838] focus:outline-none" />
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-medium text-ink-700 mb-1">Sale Date</label>
+                      <input id="sale-date" type="date" value="2026-12-27" class="w-full h-9 px-3 text-xs rounded-lg bg-[#F7F6F1] border border-[#2F4838]/15 focus:bg-white focus:border-[#2F4838] focus:outline-none" />
+                    </div>
+                  </div>
+
+                  <!-- Used Details Picker -->
+                  <div class="p-3.5 rounded-xl bg-[#EDF2EE]/70 border border-[#2F4838]/15 space-y-3">
+                    <div class="flex items-center justify-between">
+                      <span class="text-[11px] font-semibold uppercase tracking-wider text-[#2F4838]">Used Details Picker</span>
+                      <span class="text-[10px] text-ink-500">Capped at available stock</span>
+                    </div>
+
+                    <!-- Category Filter + Search for Picker -->
+                    <div class="form-grid-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <select id="picker-cat" onchange="renderDetailPickerOptions()" class="h-8 px-2.5 text-xs rounded-lg bg-white border border-[#2F4838]/20 text-ink-900 focus:outline-none focus:border-[#2F4838]"></select>
+                      <div class="relative">
+                        <i data-lucide="search" class="w-3.5 h-3.5 text-ink-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                        <input id="picker-search" type="text" oninput="renderDetailPickerOptions()" placeholder="Filter detail..." class="w-full h-8 pl-8 pr-2.5 text-xs rounded-lg bg-white border border-[#2F4838]/20 text-ink-900 placeholder:text-ink-400 focus:outline-none focus:border-[#2F4838]" />
+                      </div>
+                    </div>
+
+                    <!-- Detail Select + Qty + Add Detail -->
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                      <div class="sm:col-span-7">
+                        <select id="picker-detail" class="w-full h-9 px-2.5 text-xs rounded-lg bg-white border border-[#2F4838]/20 text-ink-900 focus:outline-none focus:border-[#2F4838]"></select>
+                      </div>
+                      <div class="sm:col-span-2">
+                        <input id="picker-qty" type="number" min="1" value="1" placeholder="Qty" class="w-full h-9 px-2.5 text-xs tabular-nums rounded-lg bg-white border border-[#2F4838]/20 focus:outline-none focus:border-[#2F4838]" />
+                      </div>
+                      <div class="sm:col-span-3">
+                        <button type="button" onclick="addSelectedDetailToBuilder()" class="w-full h-9 rounded-lg bg-[#2F4838] hover:bg-[#23372A] text-white text-xs font-medium transition flex items-center justify-center gap-1">
+                          <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                          <span>Add Detail</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Selected Details Inside This Museum -->
+                  <div>
+                    <div class="flex items-center justify-between mb-2">
+                      <span class="text-xs font-semibold text-ink-900">Used Details in This Museum (<span id="builder-types-label">0</span>)</span>
+                      <button id="btn-clear-builder" onclick="clearBuilder()" class="hidden text-[11px] font-medium text-rose-600 hover:underline">Clear all</button>
+                    </div>
+                    <div id="builder-items-container" class="space-y-2"></div>
+                  </div>
+                </div>
+
+                <!-- Right: Sale Summary -->
+                <div class="lg:col-span-5 bg-white rounded-2xl border border-[#2F4838]/12 p-5 shadow-[0_2px_10px_rgba(47,72,56,0.03)] space-y-4">
+                  <div class="flex items-center justify-between pb-3 border-b border-[#2F4838]/10">
+                    <h2 class="text-base font-semibold text-ink-900">Sale Summary</h2>
+                    <span id="sum-margin-pill" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#F7F1E3] text-[#9A783C] border border-[#B59150]/25 tabular-nums">0% margin</span>
+                  </div>
+
+                  <!-- Breakdown -->
+                  <div class="space-y-2.5 text-xs">
+                    <div class="flex justify-between">
+                      <span class="text-ink-500">Detail Types</span>
+                      <span id="sum-types" class="font-medium text-ink-900 tabular-nums">0</span>
+                    </div>
+                    <div class="flex justify-between">
+                      <span class="text-ink-500">Total Pieces Used</span>
+                      <span id="sum-pieces" class="font-medium text-ink-900 tabular-nums">0 pcs</span>
+                    </div>
+                    <div class="flex justify-between">
+                      <span class="text-ink-500">Components Cost</span>
+                      <span id="sum-comp-cost" class="font-medium text-ink-700 tabular-nums">0 ֏</span>
+                    </div>
+                    <div class="flex justify-between">
+                      <span class="text-ink-500">Extra / Delivery Cost</span>
+                      <span id="sum-extra-cost" class="font-medium text-rose-600 tabular-nums">0 ֏</span>
+                    </div>
+                    <div class="flex justify-between pt-2 border-t border-dashed border-[#2F4838]/12">
+                      <span class="text-ink-500">Sale Price</span>
+                      <span id="sum-sale-price" class="font-semibold text-ink-900 tabular-nums">16,900 ֏</span>
+                    </div>
+                    <div class="flex justify-between">
+                      <span class="text-ink-500">Margin %</span>
+                      <span id="sum-margin" class="font-semibold text-[#9A783C] tabular-nums">100%</span>
+                    </div>
+                    <div class="flex justify-between items-baseline pt-3 border-t border-[#2F4838]/12">
+                      <span class="text-sm font-semibold text-ink-900">Net Income</span>
+                      <span id="sum-net-income" class="text-xl font-bold text-[#2F4838] tabular-nums">16,900 ֏</span>
+                    </div>
+                  </div>
+
+                  <!-- Note -->
+                  <div>
+                    <label class="block text-[11px] font-medium text-ink-700 mb-1">Note <span class="text-ink-400 font-normal">(Optional)</span></label>
+                    <textarea id="sale-note" rows="2" placeholder="Gift card text, delivery address, or special request..." class="w-full p-2.5 text-xs rounded-lg bg-[#F7F6F1] border border-[#2F4838]/15 focus:bg-white focus:border-[#2F4838] focus:outline-none resize-none"></textarea>
+                  </div>
+
+                  <!-- Actions -->
+                  <div class="grid grid-cols-3 gap-2.5 pt-1">
+                    <button type="button" onclick="navigate('details')" class="col-span-1 h-10 rounded-lg border border-[#2F4838]/20 text-xs font-medium text-ink-700 hover:bg-[#F7F6F1] transition">Cancel</button>
+                    <button type="button" onclick="completeSale()" class="col-span-2 h-10 rounded-lg bg-[#2F4838] hover:bg-[#23372A] text-white text-xs font-semibold shadow-sm shadow-[#2F4838]/25 transition">Complete Sale</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ================= PAGE: SALES HISTORY (/sells) ================= -->
+            <div id="page-sells" class="page-view hidden animate-fade space-y-4">
+              <div class="bg-white rounded-2xl border border-[#2F4838]/12 p-4 sm:p-5 shadow-[0_2px_10px_rgba(47,72,56,0.03)] space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h1 class="text-lg font-semibold text-ink-900">Sales History</h1>
+                    <p class="text-xs text-ink-500">Review completed museums, components used, revenue, and net profit</p>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <button data-preset="all" onclick="setDatePreset('all')" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-medium transition bg-[#2F4838] text-white">All</button>
+                    <button data-preset="today" onclick="setDatePreset('today')" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-medium transition bg-[#F7F6F1] text-ink-700 hover:bg-[#EDF2EE]">Today</button>
+                    <button data-preset="7d" onclick="setDatePreset('7d')" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-medium transition bg-[#F7F6F1] text-ink-700 hover:bg-[#EDF2EE]">7 Days</button>
+                    <button data-preset="month" onclick="setDatePreset('month')" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-medium transition bg-[#F7F6F1] text-ink-700 hover:bg-[#EDF2EE]">This Month</button>
+                  </div>
+                </div>
+
+                <!-- Custom Start / End Date Filters -->
+                <div class="form-grid-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-[10px] font-medium uppercase tracking-wider text-ink-400 mb-1">Start Date</label>
+                    <input id="hist-start" type="date" onchange="renderSalesHistory()" class="w-full h-9 px-3 text-xs rounded-lg bg-[#F7F6F1] border border-[#2F4838]/15 focus:bg-white focus:border-[#2F4838] focus:outline-none" />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-medium uppercase tracking-wider text-ink-400 mb-1">End Date</label>
+                    <input id="hist-end" type="date" onchange="renderSalesHistory()" class="w-full h-9 px-3 text-xs rounded-lg bg-[#F7F6F1] border border-[#2F4838]/15 focus:bg-white focus:border-[#2F4838] focus:outline-none" />
+                  </div>
+                </div>
+
+                <!-- Sales Overview (6 KPI Tiles) -->
+                <div class="overview-grid grid grid-cols-2 sm:grid-cols-6 gap-2.5 pt-1">
+                  <div class="p-3 rounded-xl bg-[#F7F6F1] border border-[#2F4838]/10 text-center">
+                    <div class="text-[10px] uppercase tracking-wider text-ink-400">Museums Sold</div>
+                    <div id="ov-museums" class="text-xs font-bold text-ink-900 mt-1 tabular-nums">0</div>
+                  </div>
+                  <div class="p-3 rounded-xl bg-[#F7F6F1] border border-[#2F4838]/10 text-center">
+                    <div class="text-[10px] uppercase tracking-wider text-ink-400">Details Used</div>
+                    <div id="ov-details-used" class="text-xs font-bold text-ink-900 mt-1 tabular-nums">0 pcs</div>
+                  </div>
+                  <div class="p-3 rounded-xl bg-rose-50/70 border border-rose-200/60 text-center">
+                    <div class="text-[10px] uppercase tracking-wider text-rose-600">Total Cost</div>
+                    <div id="ov-cost" class="text-xs font-bold text-rose-600 mt-1 tabular-nums">0 ֏</div>
+                  </div>
+                  <div class="p-3 rounded-xl bg-[#F7F6F1] border border-[#2F4838]/15 text-center">
+                    <div class="text-[10px] uppercase tracking-wider text-ink-400">Revenue</div>
+                    <div id="ov-revenue" class="text-xs font-bold text-ink-900 mt-1 tabular-nums">0 ֏</div>
+                  </div>
+                  <div class="p-3 rounded-xl bg-[#EDF2EE] border border-[#2F4838]/15 text-center">
+                    <div class="text-[10px] uppercase tracking-wider text-[#2F4838]">Net Income</div>
+                    <div id="ov-income" class="text-xs font-bold text-[#2F4838] mt-1 tabular-nums">0 ֏</div>
+                  </div>
+                  <div class="p-3 rounded-xl bg-[#F7F1E3] border border-[#B59150]/25 text-center">
+                    <div class="text-[10px] uppercase tracking-wider text-[#9A783C]">Margin %</div>
+                    <div id="ov-margin" class="text-xs font-bold text-[#9A783C] mt-1 tabular-nums">0%</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Expandable Orders List -->
+              <div id="orders-list" class="space-y-3"></div>
+            </div>
+
+            <!-- ================= PAGE: QUICK STOCK (/stock) ================= -->
+            <div id="page-stock" class="page-view hidden animate-fade">
+              <div class="bg-white rounded-2xl border border-[#2F4838]/12 p-4 sm:p-5 shadow-[0_2px_10px_rgba(47,72,56,0.03)]">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-4 border-b border-[#2F4838]/10">
+                  <div>
+                    <h1 class="text-lg font-semibold text-ink-900">Quick Stock Control</h1>
+                    <p class="text-xs text-ink-500">Tap − / + to adjust remaining count or click status to toggle In Stock ↔ On The Way</p>
+                  </div>
+                  <div class="mob-stack flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                    <div class="relative">
+                      <i data-lucide="search" class="w-3.5 h-3.5 text-ink-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                      <input
+                        id="stock-search"
+                        type="text"
+                        oninput="renderStockPage()"
+                        placeholder="Filter by ID or detail..."
+                        class="h-9 pl-8 pr-3 text-xs rounded-lg bg-[#F7F6F1] border border-[#2F4838]/15 w-full sm:w-48 focus:bg-white focus:border-[#2F4838] focus:outline-none"
+                      />
+                    </div>
+                    <select id="stock-page-cat" onchange="renderStockPage()" class="h-9 px-2.5 text-xs rounded-lg bg-[#F7F6F1] border border-[#2F4838]/15 text-ink-900 focus:outline-none focus:border-[#2F4838]"></select>
+                  </div>
+                </div>
+                <div id="stock-list" class="divide-y divide-[#2F4838]/8"></div>
+              </div>
+            </div>
+
+          </main>
+        </div>
+      </div>
+
+      <!-- MOBILE BOTTOM NAVIGATION BAR -->
+      <nav class="mobile-bottom-nav fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#2F4838]/12 px-2 py-1.5 items-center justify-around">
+        <button data-mnav="details" onclick="navigate('details')" class="mnav-btn flex flex-col items-center gap-0.5 px-3 py-1 rounded-lg text-[10px] font-medium">
+          <i data-lucide="layout-grid" class="w-4 h-4"></i>
+          <span>Details</span>
+        </button>
+        <button data-mnav="add" onclick="navigate('add')" class="mnav-btn flex flex-col items-center gap-0.5 px-3 py-1 rounded-lg text-[10px] font-medium">
+          <i data-lucide="plus-circle" class="w-4 h-4"></i>
+          <span>Add</span>
+        </button>
+        <button data-mnav="sells" onclick="navigate('sells')" class="mnav-btn flex flex-col items-center gap-0.5 px-3 py-1 rounded-lg text-[10px] font-medium">
+          <i data-lucide="receipt" class="w-4 h-4"></i>
+          <span>History</span>
+        </button>
+        <button data-mnav="stock" onclick="navigate('stock')" class="mnav-btn flex flex-col items-center gap-0.5 px-3 py-1 rounded-lg text-[10px] font-medium">
+          <i data-lucide="boxes" class="w-4 h-4"></i>
+          <span>Stock</span>
+        </button>
+      </nav>
+
+      <!-- ================= EDIT DETAIL MODAL ================= -->
+      <div id="edit-modal" class="modal-overlay hidden fixed inset-0 z-50 bg-[#1C2B21]/45 backdrop-blur-[2px] flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl border border-[#2F4838]/15 w-full max-w-lg max-h-[88vh] overflow-y-auto shadow-2xl animate-fade">
+          <div class="sticky top-0 bg-white/95 backdrop-blur px-5 py-4 border-b border-[#2F4838]/10 flex items-center justify-between z-10">
+            <div>
+              <h2 class="text-base font-semibold text-ink-900">Edit Detail</h2>
+              <p class="text-[11px] text-ink-500">Changing ID automatically updates references in past orders</p>
+            </div>
+            <button type="button" onclick="closeEditModal()" class="w-8 h-8 rounded-lg hover:bg-[#F7F6F1] text-ink-500 flex items-center justify-center">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <form onsubmit="saveEditDetail(event)" class="p-5 space-y-4">
+            <input type="hidden" id="edit-original-id" />
+
+            <!-- Photo preview + Change / Remove -->
+            <div class="flex items-center gap-3.5 p-3.5 rounded-xl bg-[#F7F6F1] border border-dashed border-[#2F4838]/25">
+              <div id="edit-photo-preview" class="w-16 h-16 rounded-xl bg-white border border-[#2F4838]/15 flex items-center justify-center overflow-hidden shrink-0 font-semibold text-[#2F4838]"></div>
+              <div class="flex-1 min-w-0">
+                <div class="text-xs font-semibold text-ink-900 mb-1.5">Detail Photo</div>
+                <div class="flex flex-wrap gap-2">
+                  <label class="cursor-pointer px-2.5 py-1.5 rounded-lg bg-white border border-[#2F4838]/30 text-[#2F4838] hover:bg-[#2F4838] hover:text-white text-[11px] font-medium transition inline-flex items-center gap-1">
+                    <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+                    <span>Change</span>
+                    <input id="edit-photo-input" type="file" accept="image/*" class="hidden" onchange="handlePhotoPreview(event, 'edit')" />
+                  </label>
+                  <button type="button" id="edit-photo-remove" onclick="clearPhoto('edit')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 text-[11px] font-medium transition inline-flex items-center gap-1">
+                    <i data-lucide="trash-2" class="w-3 h-3"></i>
+                    <span>Remove</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-medium text-ink-700 mb-1">ID *</label>
+                <input id="edit-id" required class="w-full h-9 px-3 text-xs font-semibold uppercase text-[#2F4838] rounded-lg bg-[#F7F6F1] border border-[#2F4838]/20 focus:bg-white focus:border-[#2F4838] focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium text-ink-700 mb-1">Category *</label>
+                <select id="edit-cat" class="w-full h-9 px-3 text-xs rounded-lg bg-[#F7F6F1] border border-[#2F4838]/15 focus:bg-white focus:border-[#2F4838] focus:outline-none"></select>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-medium text-ink-700 mb-1">Detail Name *</label>
+              <input id="edit-title" required class="w-full h-9 px-3 text-xs rounded-lg bg-[#F7F6F1] border border-[#2F4838]/15 focus:bg-white focus:border-[#2F4838] focus:outline-none" />
+            </div>
+
+            <div class="form-grid-3 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div>
+                <label class="block text-[10px] font-medium text-ink-500 mb-1">Remaining Count</label>
+                <input id="edit-count" type="number" min="0" class="w-full h-9 px-2.5 text-xs tabular-nums rounded-lg bg-[#F7F6F1] border border-[#2F4838]/15 focus:bg-white focus:border-[#2F4838] focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-medium text-ink-500 mb-1">Used Count</label>
+                <input id="edit-used" type="number" min="0" class="w-full h-9 px-2.5 text-xs tabular-nums rounded-lg bg-[#F7F6F1] border border-[#2F4838]/15 focus:bg-white focus:border-[#2F4838] focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-medium text-ink-500 mb-1">Unit Cost (֏)</label>
+                <input id="edit-cost" type="number" min="0" class="w-full h-9 px-2.5 text-xs tabular-nums rounded-lg bg-[#F7F6F1] border border-[#2F4838]/15 focus:bg-white focus:border-[#2F4838] focus:outline-none" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-medium text-ink-700 mb-1">Note</label>
+              <textarea id="edit-note" rows="2" class="w-full p-2.5 text-xs rounded-lg bg-[#F7F6F1] border border-[#2F4838]/15 focus:bg-white focus:border-[#2F4838] focus:outline-none resize-none"></textarea>
+            </div>
+
+            <label class="flex items-center justify-between p-3 rounded-xl bg-[#F7F6F1] border border-[#2F4838]/10 cursor-pointer">
+              <span class="text-xs font-medium text-ink-900">On The Way</span>
+              <input id="edit-onway" type="checkbox" class="w-4 h-4 accent-[#2F4838] rounded" />
+            </label>
+
+            <div class="flex justify-end gap-2 pt-3 border-t border-[#2F4838]/10">
+              <button type="button" onclick="closeEditModal()" class="px-4 py-2 rounded-lg text-xs font-medium text-ink-700 hover:bg-[#F7F6F1]">Cancel</button>
+              <button type="submit" class="px-5 py-2 rounded-lg bg-[#2F4838] hover:bg-[#23372A] text-white text-xs font-medium shadow-sm">Save Changes</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- ================= IN-PAGE CONFIRMATION MODAL ================= -->
+      <div id="confirm-modal" class="modal-overlay hidden fixed inset-0 z-50 bg-[#1C2B21]/45 backdrop-blur-[2px] flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl border border-[#2F4838]/15 w-full max-w-sm p-5 shadow-2xl animate-fade space-y-4">
+          <div class="flex items-start gap-3">
+            <div class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+              <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+            </div>
+            <div class="min-w-0">
+              <h3 id="confirm-title" class="text-sm font-semibold text-ink-900">Confirm Action</h3>
+              <p id="confirm-message" class="text-xs text-ink-500 mt-1 leading-relaxed"></p>
+            </div>
+          </div>
+          <div class="flex items-center justify-end gap-2 pt-2 border-t border-[#2F4838]/10">
+            <button type="button" onclick="closeConfirmModal()" class="px-3.5 py-2 rounded-lg text-xs font-medium text-ink-700 hover:bg-[#F7F6F1] transition">Cancel</button>
+            <button type="button" id="confirm-ok-btn" onclick="executeConfirmAction()" class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-sm transition">Delete</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TOAST NOTIFICATION -->
+      <div id="toast" class="fixed bottom-16 lg:bottom-6 right-5 z-50 hidden bg-[#1C2B21] text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg border border-[#B59150]/30 items-center gap-2">
+        <i id="toast-icon" data-lucide="check-circle-2" class="w-4 h-4 text-[#B59150] shrink-0"></i>
+        <span id="toast-msg">Saved</span>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    const CATEGORIES = [
+      'Արձան',
+      'Թղթեր',
+      'Մեծ ռամկա',
+      'Հատակ',
+      'Լույս',
+      'Մարդ',
+      'Ռամկա',
+      'Նստարան',
+      'Դեկ․ լամպ',
+      'Թղթե տոպրակ'
+    ];
+
+    const TODAY_STR = '2026-12-27';
+
+    let currentPage = 'details';
+    let currentPreset = 'all';
+    let builderItems = []; // { detailId, qty }
+    let expandedOrders = new Set(['MM-004']);
+    let addPhotoData = null;
+    let editPhotoData = null;
+    let pendingConfirmCallback = null;
+    let toastTimer = null;
+
+    // Exact 31 inventory details across 10 Armenian categories
+    let details = [
+      // 1. Արձան
+      { id: 'ST-01', category: 'Արձան', title: 'աղջիկ', initial: 3, used: 0, count: 3, cost: 0, onWay: false, note: '', photo: '' },
+      { id: 'ST-02', category: 'Արձան', title: 'տղա', initial: 7, used: 1, count: 6, cost: 0, onWay: false, note: '', photo: '' },
+      // 2. Թղթեր
+      { id: 'PP-01', category: 'Թղթեր', title: 'կարմիր', initial: 32, used: 0, count: 32, cost: 0, onWay: false, note: '', photo: '' },
+      { id: 'PP-02', category: 'Թղթեր', title: 'կապույտ', initial: 30, used: 5, count: 25, cost: 0, onWay: false, note: '', photo: '' },
+      { id: 'PP-03', category: 'Թղթեր', title: 'կանաչ', initial: 13, used: 4, count: 9, cost: 0, onWay: false, note: '', photo: '' },
+      { id: 'PP-04', category: 'Թղթեր', title: 'սպիտակ ռուլոն', initial: 1, used: 0, count: 1, cost: 0, onWay: false, note: '', photo: '' },
+      { id: 'PP-05', category: 'Թղթեր', title: 'կարմիր մեծ', initial: 1, used: 0, count: 1, cost: 0, onWay: false, note: '', photo: '' },
+      { id: 'PP-06', category: 'Թղթեր', title: 'սպիտակ աբոյ', initial: 1, used: 0, count: 1, cost: 0, onWay: false, note: '', photo: '' },
+      { id: 'PP-07', category: 'Թղթեր', title: 'կարչնվի կտրտած', initial: 1, used: 0, count: 1, cost: 0, onWay: false, note: '', photo: '' },
+      { id: 'PP-08', category: 'Թղթեր', title: 'կապույտ կտրտած', initial: 1, used: 0, count: 1, cost: 0, onWay: false, note: '', photo: '' },
+      { id: 'PP-09', category: 'Թղթեր', title: 'կարմիր կտրտած', initial: 1, used: 0, count: 1, cost: 0, onWay: false, note: '', photo: '' },
+      // 3. Մեծ ռամկա
+      { id: 'LF-01', category: 'Մեծ ռամկա', title: 'սև', initial: 5, used: 0, count: 5, cost: 0, onWay: false, note: '', photo: '' },
+      { id: 'LF-02', category: 'Մեծ ռամկա', title: 'սպիտակ', initial: 9, used: 0, count: 9, cost: 0, onWay: false, note: 'ևս 3 հատ Չինաստանից պետք է գա (Վ․ եկել է 05.12)', photo: '' },
+      { id: 'LF-03', category: 'Մեծ ռամկա', title: 'սպիտակ փոքր չափի', initial: 1, used: 0, count: 1, cost: 0, onWay: false, note: '', photo: '' },
+      // 4. Հատակ
+      { id: 'FL-01', category: 'Հատակ', title: 'մուգ գույնի ռուլոն', initial: 1, used: 0, count: 1, cost: 0, onWay: false, note: '', photo: '' },
+      { id: 'FL-02', category: 'Հատակ', title: 'բաց գույնի', initial: 0, used: 0, count: 0, cost: 0, onWay: false, note: '', photo: '' },
+      { id: 'FL-03', category: 'Հատակ', title: 'սև սպիտակ փախլավա', initial: 5, used: 0, count: 5, cost: 0, onWay: false, note: '', photo: '' },
+      // 5. Լույս
+      { id: 'LT-01', category: 'Լույս', title: 'դեղին', initial: 18, used: 0, count: 18, cost: 0, onWay: false, note: '', photo: '' },
+      { id: 'LT-02', category: 'Լույս', title: 'սպիտակ', initial: 28, used: 0, count: 28, cost: 0, onWay: false, note: '', photo: '' },
+      // 6. Մարդ
+      { id: 'PL-01', category: 'Մարդ', title: 'կանգնած', initial: 60, used: 16, count: 44, cost: 250, onWay: false, note: '1 մարդը 250 դրամ', photo: '' },
+      { id: 'PL-02', category: 'Մարդ', title: 'նստած', initial: 21, used: 0, count: 21, cost: 250, onWay: false, note: '', photo: '' },
+      // 7. Ռամկա
+      { id: 'FR-01', category: 'Ռամկա', title: 'ոսկեգույն', initial: 35, used: 0, count: 35, cost: 0, onWay: false, note: '', photo: '' },
+      { id: 'FR-02', category: 'Ռամկա', title: 'ուրիշ ոսկեգույն', initial: 7, used: 0, count: 7, cost: 0, onWay: false, note: '', photo: '' },
+      { id: 'FR-03', category: 'Ռամկա', title: 'արծաթագույն', initial: 42, used: 0, count: 42, cost: 0, onWay: false, note: '', photo: '' },
+      { id: 'FR-04', category: 'Ռամկա', title: 'սպիտակ', initial: 18, used: 0, count: 18, cost: 0, onWay: false, note: '', photo: '' },
+      { id: 'FR-05', category: 'Ռամկա', title: 'փեթակ', initial: 5, used: 0, count: 5, cost: 0, onWay: false, note: '', photo: '' },
+      // 8. Նստարան
+      { id: 'BN-01', category: 'Նստարան', title: 'նստարան', initial: 2, used: 0, count: 2, cost: 0, onWay: false, note: '', photo: '' },
+      // 9. Դեկ․ լամպ
+      { id: 'LP-01', category: 'Դեկ․ լամպ', title: 'սև լամպ', initial: 5, used: 0, count: 5, cost: 0, onWay: false, note: '1-ը մի փոքր այլ դիզայնով է', photo: '' },
+      { id: 'LP-02', category: 'Դեկ․ լամպ', title: 'ոսկեգույն լամպ', initial: 6, used: 0, count: 6, cost: 0, onWay: false, note: '', photo: '' },
+      { id: 'LP-03', category: 'Դեկ․ լամպ', title: 'կարչնվի լամպ', initial: 5, used: 0, count: 5, cost: 0, onWay: false, note: '', photo: '' },
+      // 10. Թղթե տոպրակ
+      { id: 'BG-01', category: 'Թղթե տոպրակ', title: 'լոգոյով տոպրակ', initial: 10, used: 4, count: 6, cost: 0, onWay: false, note: '', photo: '' }
+    ];
+
+    // Seed realistic historical museum sales
+    let orders = [
+      {
+        id: 'MM-004',
+        date: '2026-12-27',
+        theme: '7 Photos + Statue — Classic Gold Gallery',
+        customer: 'Անի Սարգսյան',
+        phone: '094 552 120',
+        salePrice: 16900,
+        extraCost: 1000,
+        note: 'Yerevan center delivery, gift ribbon included',
+        items: [
+          { detailId: 'LF-01', category: 'Մեծ ռամկա', title: 'սև', qty: 1, unitCost: 0 },
+          { detailId: 'FR-01', category: 'Ռամկա', title: 'ոսկեգույն', qty: 7, unitCost: 0 },
+          { detailId: 'ST-02', category: 'Արձան', title: 'տղա', qty: 1, unitCost: 0 },
+          { detailId: 'PL-01', category: 'Մարդ', title: 'կանգնած', qty: 4, unitCost: 250 },
+          { detailId: 'LT-01', category: 'Լույս', title: 'դեղին', qty: 1, unitCost: 0 },
+          { detailId: 'PP-02', category: 'Թղթեր', title: 'կապույտ', qty: 2, unitCost: 0 },
+          { detailId: 'BG-01', category: 'Թղթե տոպրակ', title: 'լոգոյով տոպրակ', qty: 1, unitCost: 0 }
+        ]
+      },
+      {
+        id: 'MM-003',
+        date: '2026-12-23',
+        theme: '7 Photos — Emerald Minimalist',
+        customer: 'Մարիամ Պետրոսյան',
+        phone: '091 334 890',
+        salePrice: 13900,
+        extraCost: 0,
+        note: 'Pickup from studio',
+        items: [
+          { detailId: 'LF-02', category: 'Մեծ ռամկա', title: 'սպիտակ', qty: 1, unitCost: 0 },
+          { detailId: 'FR-03', category: 'Ռամկա', title: 'արծաթագույն', qty: 7, unitCost: 0 },
+          { detailId: 'PP-03', category: 'Թղթեր', title: 'կանաչ', qty: 2, unitCost: 0 },
+          { detailId: 'PL-01', category: 'Մարդ', title: 'կանգնած', qty: 4, unitCost: 250 },
+          { detailId: 'LT-02', category: 'Լույս', title: 'սպիտակ', qty: 1, unitCost: 0 },
+          { detailId: 'BG-01', category: 'Թղթե տոպրակ', title: 'լոգոյով տոպրակ', qty: 1, unitCost: 0 }
+        ]
+      },
+      {
+        id: 'MM-002',
+        date: '2026-12-16',
+        theme: '7 Photos + Lamp & Bench — Warm Evening',
+        customer: 'Դավիթ Ավետիսյան',
+        phone: '077 812 340',
+        salePrice: 16900,
+        extraCost: 800,
+        note: 'Anniversary gift box',
+        items: [
+          { detailId: 'LF-01', category: 'Մեծ ռամկա', title: 'սև', qty: 1, unitCost: 0 },
+          { detailId: 'FR-01', category: 'Ռամկա', title: 'ոսկեգույն', qty: 7, unitCost: 0 },
+          { detailId: 'LP-02', category: 'Դեկ․ լամպ', title: 'ոսկեգույն լամպ', qty: 1, unitCost: 0 },
+          { detailId: 'PL-01', category: 'Մարդ', title: 'կանգնած', qty: 4, unitCost: 250 },
+          { detailId: 'PP-02', category: 'Թղթեր', title: 'կապույտ', qty: 2, unitCost: 0 },
+          { detailId: 'BG-01', category: 'Թղթե տոպրակ', title: 'լոգոյով տոպրակ', qty: 1, unitCost: 0 }
+        ]
+      },
+      {
+        id: 'MM-001',
+        date: '2026-12-05',
+        theme: '7 Photos — White Gallery',
+        customer: 'Լիլիթ Հակոբյան',
+        phone: '098 214 550',
+        salePrice: 13900,
+        extraCost: 0,
+        note: '',
+        items: [
+          { detailId: 'LF-02', category: 'Մեծ ռամկա', title: 'սպիտակ', qty: 1, unitCost: 0 },
+          { detailId: 'FR-04', category: 'Ռամկա', title: 'սպիտակ', qty: 7, unitCost: 0 },
+          { detailId: 'PL-01', category: 'Մարդ', title: 'կանգնած', qty: 4, unitCost: 250 },
+          { detailId: 'PP-03', category: 'Թղթեր', title: 'կանաչ', qty: 2, unitCost: 0 },
+          { detailId: 'BG-01', category: 'Թղթե տոպրակ', title: 'լոգոյով տոպրակ', qty: 1, unitCost: 0 }
+        ]
+      }
+    ];
+
+    const fmt = (n) => Number(n || 0).toLocaleString('en-US');
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function getStatus(d) {
+      if (d.onWay) return 'On The Way';
+      if (d.count <= 0) return 'Out Stock';
+      return 'In Stock';
+    }
+
+    function isLowStock(d) {
+      return !d.onWay && d.count > 0 && d.count <= 2;
+    }
+
+    function statusBadgeHTML(d) {
+      const s = getStatus(d);
+      if (s === 'In Stock') {
+        const low = isLowStock(d)
+          ? `<span class="ml-1 inline-flex items-center px-1.5 py-0.5 rounded text-[9.5px] font-semibold bg-[#F7F1E3] text-[#9A783C] border border-[#B59150]/30">Low</span>`
+          : '';
+        return `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/70 whitespace-nowrap"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>In Stock</span>${low}`;
+      }
+      if (s === 'On The Way') {
+        return `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#F7F1E3] text-[#9A783C] border border-[#B59150]/35 whitespace-nowrap"><span class="w-1.5 h-1.5 rounded-full bg-[#B59150]"></span>On The Way</span>`;
+      }
+      return `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-rose-50 text-rose-600 border border-rose-200/70 whitespace-nowrap"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>Out Stock</span>`;
+    }
+
+    function thumbHTML(d, sizeClass = 'w-9 h-9') {
+      if (d.photo) {
+        return `<img src="${d.photo}" alt="${escapeHtml(d.title)}" class="${sizeClass} rounded-lg object-cover border border-[#2F4838]/15" />`;
+      }
+      const prefix = d.id.split('-')[0] || d.id.slice(0, 2);
+      return `<div class="${sizeClass} rounded-lg bg-[#EDF2EE] border border-[#2F4838]/15 text-[#2F4838] flex items-center justify-center font-serif font-semibold text-xs tracking-wider shrink-0">${escapeHtml(prefix)}</div>`;
+    }
+
+    function populateCategorySelects() {
+      const catOptionsAll = `<option value="All">All Categories</option>` + CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('');
+      const catOptionsShort = `<option value="All">All</option>` + CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('');
+      const catOptionsOnly = CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('');
+
+      document.getElementById('stock-filter-cat').innerHTML = catOptionsShort;
+      document.getElementById('filter-detail-cat').innerHTML = catOptionsAll;
+      document.getElementById('stock-page-cat').innerHTML = catOptionsAll;
+      document.getElementById('picker-cat').innerHTML = catOptionsAll;
+      document.getElementById('add-cat').innerHTML = catOptionsOnly;
+      document.getElementById('edit-cat').innerHTML = catOptionsOnly;
+    }
+
+    // ================= VIEWPORT SWITCHER =================
+    function setViewport(mode) {
+      const shell = document.getElementById('preview-shell');
+      const btnD = document.getElementById('mode-desktop');
+      const btnM = document.getElementById('mode-mobile');
+      if (mode === 'mobile') {
+        shell.classList.add('phone-frame');
+        shell.classList.remove('min-h-[calc(100vh-45px)]');
+        btnM.className = 'px-3 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition bg-[#2F4838] text-white shadow-sm';
+        btnD.className = 'px-3 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition text-white/75 hover:text-white';
+      } else {
+        shell.classList.remove('phone-frame');
+        shell.classList.add('min-h-[calc(100vh-45px)]');
+        btnD.className = 'px-3 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition bg-[#2F4838] text-white shadow-sm';
+        btnM.className = 'px-3 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition text-white/75 hover:text-white';
+      }
+      lucide.createIcons();
+    }
+
+    function toggleMobileSidebar() {
+      const sb = document.getElementById('sidebar-col');
+      const open = sb.classList.toggle('open');
+      const chevron = document.getElementById('mob-strip-chevron');
+      const label = document.getElementById('mob-strip-label');
+      if (chevron) chevron.style.transform = open ? 'rotate(180deg)' : 'rotate(0deg)';
+      if (label) label.textContent = open ? 'Hide' : 'Details';
+    }
+
+    // ================= NAVIGATION =================
+    function navigate(page) {
+      currentPage = page;
+      document.querySelectorAll('.page-view').forEach(el => el.classList.add('hidden'));
+      const target = document.getElementById('page-' + page);
+      if (target) target.classList.remove('hidden');
+
+      // Desktop nav pills
+      document.querySelectorAll('.nav-pill').forEach(btn => {
+        const active = btn.dataset.nav === page;
+        btn.className = active
+          ? 'nav-pill px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition bg-white text-[#2F4838] shadow-sm border border-[#2F4838]/12'
+          : 'nav-pill px-3.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition text-ink-500 hover:text-[#2F4838]';
+      });
+
+      // Mobile bottom nav
+      document.querySelectorAll('.mnav-btn').forEach(btn => {
+        const active = btn.dataset.mnav === page;
+        btn.className = active
+          ? 'mnav-btn flex flex-col items-center gap-0.5 px-3 py-1 rounded-lg text-[10px] font-semibold text-[#2F4838] bg-[#EDF2EE]'
+          : 'mnav-btn flex flex-col items-center gap-0.5 px-3 py-1 rounded-lg text-[10px] font-medium text-ink-500';
+      });
+
+      if (page === 'details') renderDetails();
+      if (page === 'new-sale') {
+        renderDetailPickerOptions();
+        renderBuilderItems();
+        renderSaleSummary();
+      }
+      if (page === 'sells') renderSalesHistory();
+      if (page === 'stock') renderStockPage();
+
+      // Scroll app container to top
+      const scrollEl = document.querySelector('.app-scroll');
+      if (scrollEl) scrollEl.scrollTop = 0;
+      lucide.createIcons();
+    }
+
+    // ================= TOAST & CONFIRM MODAL =================
+    function showToast(msg, isError = false) {
+      const toast = document.getElementById('toast');
+      const msgEl = document.getElementById('toast-msg');
+      const iconEl = document.getElementById('toast-icon');
+      msgEl.textContent = msg;
+      iconEl.setAttribute('data-lucide', isError ? 'alert-circle' : 'check-circle-2');
+      iconEl.className = isError ? 'w-4 h-4 text-rose-400 shrink-0' : 'w-4 h-4 text-[#B59150] shrink-0';
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      lucide.createIcons();
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 2800);
+    }
+
+    function openConfirmModal(title, message, okLabel, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      document.getElementById('confirm-ok-btn').textContent = okLabel || 'Delete';
+      pendingConfirmCallback = onConfirm;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirm-modal').classList.add('hidden');
+      pendingConfirmCallback = null;
+    }
+
+    function executeConfirmAction() {
+      if (typeof pendingConfirmCallback === 'function') {
+        pendingConfirmCallback();
+      }
+      closeConfirmModal();
+    }
+
+    // ================= SIDEBAR LIVE STATS =================
+    function calcOrderFinancials(o) {
+      const compCost = o.items.reduce((s, it) => s + (Number(it.unitCost || 0) * Number(it.qty || 0)), 0);
+      const extraCost = Number(o.extraCost || 0);
+      const totalCost = compCost + extraCost;
+      const revenue = Number(o.salePrice || 0);
+      const netIncome = revenue - totalCost;
+      const pieces = o.items.reduce((s, it) => s + Number(it.qty || 0), 0);
+      const margin = revenue > 0 ? Math.round((netIncome / revenue) * 100) : 0;
+      return { compCost, extraCost, totalCost, revenue, netIncome, pieces, margin };
+    }
+
+    function renderSidebarStats() {
+      const cat = document.getElementById('stock-filter-cat').value;
+      const statusFilter = document.getElementById('stock-filter-status').value;
+
+      const filtered = details.filter(d => {
+        if (cat !== 'All' && d.category !== cat) return false;
+        const st = getStatus(d);
+        if (statusFilter === 'In Stock' && st !== 'In Stock') return false;
+        if (statusFilter === 'On The Way' && st !== 'On The Way') return false;
+        if (statusFilter === 'Low / Out' && !(d.count <= 2 && !d.onWay)) return false;
+        return true;
+      });
+
+      const totalRemaining = filtered.reduce((s, d) => s + d.count, 0);
+      const totalUsed = filtered.reduce((s, d) => s + d.used, 0);
+      const lowOutCount = filtered.filter(d => !d.onWay && d.count <= 2).length;
+      const stockValue = filtered.reduce((s, d) => s + (d.count * d.cost), 0);
+
+      document.getElementById('stat-remaining').textContent = `${fmt(totalRemaining)} pcs`;
+      document.getElementById('stat-used').textContent = `${fmt(totalUsed)} pcs`;
+      document.getElementById('stat-low-out').textContent = `${fmt(lowOutCount)} items`;
+      document.getElementById('stat-stock-value').textContent = `${fmt(stockValue)} ֏`;
+
+      // Sales & Income
+      let totalRevenue = 0;
+      let totalCost = 0;
+      orders.forEach(o => {
+        const f = calcOrderFinancials(o);
+        totalRevenue += f.revenue;
+        totalCost += f.totalCost;
+      });
+      const netIncome = totalRevenue - totalCost;
+      const margin = totalRevenue > 0 ? Math.max(0, Math.min(100, Math.round((netIncome / totalRevenue) * 100))) : 0;
+
+      document.getElementById('stat-revenue').textContent = `${fmt(totalRevenue)} ֏`;
+      document.getElementById('stat-total-cost').textContent = `${fmt(totalCost)} ֏`;
+      document.getElementById('stat-net-income').textContent = `${fmt(netIncome)} ֏`;
+      document.getElementById('stat-income-margin').textContent = `${margin}%`;
+      document.getElementById('stat-margin-bar').style.width = `${margin}%`;
+      document.getElementById('stat-museums-sold').textContent = `${orders.length}`;
+
+      // Mobile live strip
+      const allRemaining = details.reduce((s, d) => s + d.count, 0);
+      document.getElementById('mob-strip-stock').textContent = fmt(allRemaining);
+      document.getElementById('mob-strip-income').textContent = `${netIncome >= 0 ? '+' : ''}${fmt(netIncome)} ֏`;
+    }
+
+    // ================= PAGE: DETAILS =================
+    function renderDetails() {
+      const q = (document.getElementById('search-details').value || '').trim().toLowerCase();
+      const cat = document.getElementById('filter-detail-cat').value;
+      const stFilter = document.getElementById('filter-detail-status').value;
+
+      const list = details.filter(d => {
+        if (cat !== 'All' && d.category !== cat) return false;
+        const st = getStatus(d);
+        if (stFilter === 'In Stock' && st !== 'In Stock') return false;
+        if (stFilter === 'On The Way' && st !== 'On The Way') return false;
+        if (stFilter === 'Out Stock' && st !== 'Out Stock') return false;
+        if (stFilter === 'Low Stock' && !isLowStock(d)) return false;
+        if (q) {
+          const hay = `${d.id} ${d.category} ${d.title} ${d.note || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById('details-count-badge').textContent = list.length;
+
+      // Desktop Table
+      const tbody = document.getElementById('details-table-body');
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="9" class="py-10 text-center text-ink-400">No details match your filters.</td></tr>`;
+      } else {
+        tbody.innerHTML = list.map(d => {
+          const canUse = d.count > 0 && !d.onWay;
+          const remClass = d.count === 0
+            ? 'text-rose-600 font-bold'
+            : isLowStock(d)
+              ? 'text-[#9A783C] font-bold'
+              : 'text-ink-900 font-semibold';
+          return `
+            <tr class="hover:bg-[#F7F6F1]/70 transition">
+              <td class="py-2.5 pl-4 pr-2">${thumbHTML(d, 'w-9 h-9')}</td>
+              <td class="py-2.5 px-2 font-semibold text-[#2F4838] whitespace-nowrap">${escapeHtml(d.id)}</td>
+              <td class="py-2.5 px-2 whitespace-nowrap">
+                <span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-[#F7F6F1] text-ink-700 border border-[#2F4838]/10">${escapeHtml(d.category)}</span>
+              </td>
+              <td class="py-2.5 px-2 min-w-[160px]">
+                <div class="font-medium text-ink-900">${escapeHtml(d.title)}</div>
+                ${d.note ? `<div class="text-[10.5px] text-ink-400 mt-0.5 flex items-center gap-1"><i data-lucide="sticky-note" class="w-3 h-3 text-[#B59150] shrink-0"></i><span class="truncate max-w-[230px]" title="${escapeHtml(d.note)}">${escapeHtml(d.note)}</span></div>` : ''}
+              </td>
+              <td class="py-2.5 px-2 text-center tabular-nums ${remClass}">${fmt(d.count)}</td>
+              <td class="py-2.5 px-2 text-center tabular-nums text-ink-500">${fmt(d.used)}</td>
+              <td class="py-2.5 px-2 text-right tabular-nums text-ink-700 whitespace-nowrap">${d.cost > 0 ? `${fmt(d.cost)} ֏` : '<span class="text-ink-400">—</span>'}</td>
+              <td class="py-2.5 px-2 whitespace-nowrap">${statusBadgeHTML(d)}</td>
+              <td class="py-2.5 pl-2 pr-4 text-right whitespace-nowrap">
+                <div class="inline-flex items-center gap-1.5">
+                  <button
+                    onclick="useDetailInSale('${d.id}')"
+                    ${canUse ? '' : 'disabled'}
+                    title="${canUse ? 'Add to New Sale Builder' : 'Unavailable in stock'}"
+                    class="px-2.5 py-1 rounded-lg text-[11px] font-medium transition inline-flex items-center gap-1 ${canUse ? 'bg-[#EDF2EE] text-[#2F4838] hover:bg-[#2F4838] hover:text-white border border-[#2F4838]/15' : 'bg-gray-100 text-gray-400 cursor-not-allowed'}"
+                  >
+                    <i data-lucide="plus" class="w-3 h-3"></i>
+                    <span>Use in Sale</span>
+                  </button>
+                  <button onclick="openEditModal('${d.id}')" title="Edit Detail" class="w-7 h-7 rounded-lg hover:bg-[#EDF2EE] text-ink-500 hover:text-[#2F4838] inline-flex items-center justify-center transition">
+                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button onclick="confirmDeleteDetail('${d.id}')" title="Delete Detail" class="w-7 h-7 rounded-lg hover:bg-rose-50 text-ink-400 hover:text-rose-600 inline-flex items-center justify-center transition">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // Mobile Cards
+      const mob = document.getElementById('details-mobile-cards');
+      if (!list.length) {
+        mob.innerHTML = `<div class="bg-white rounded-2xl border border-[#2F4838]/12 p-8 text-center text-xs text-ink-400">No details match your filters.</div>`;
+      } else {
+        mob.innerHTML = list.map(d => {
+          const canUse = d.count > 0 && !d.onWay;
+          return `
+            <div class="bg-white rounded-2xl border border-[#2F4838]/12 p-3.5 shadow-[0_1px_4px_rgba(47,72,56,0.03)] space-y-2.5">
+              <div class="flex items-start justify-between gap-2.5">
+                <div class="flex items-start gap-2.5 min-w-0">
+                  ${thumbHTML(d, 'w-10 h-10')}
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="text-[11px] font-bold text-[#2F4838]">${escapeHtml(d.id)}</span>
+                      <span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#F7F6F1] text-ink-700 border border-[#2F4838]/10">${escapeHtml(d.category)}</span>
+                    </div>
+                    <div class="text-xs font-semibold text-ink-900 mt-0.5 truncate">${escapeHtml(d.title)}</div>
+                  </div>
+                </div>
+                <div class="shrink-0">${statusBadgeHTML(d)}</div>
+              </div>
+
+              ${d.note ? `<div class="text-[11px] text-ink-500 bg-[#F7F6F1] rounded-lg px-2.5 py-1.5 flex items-start gap-1.5"><i data-lucide="sticky-note" class="w-3 h-3 text-[#B59150] shrink-0 mt-0.5"></i><span>${escapeHtml(d.note)}</span></div>` : ''}
+
+              <div class="grid grid-cols-3 gap-2 text-center bg-[#F7F6F1]/80 rounded-xl p-2 text-[11px]">
+                <div>
+                  <div class="text-[9.5px] uppercase tracking-wider text-ink-400">Remaining</div>
+                  <div class="font-bold tabular-nums ${d.count === 0 ? 'text-rose-600' : isLowStock(d) ? 'text-[#9A783C]' : 'text-ink-900'}">${fmt(d.count)}</div>
+                </div>
+                <div class="border-x border-[#2F4838]/10">
+                  <div class="text-[9.5px] uppercase tracking-wider text-ink-400">Used</div>
+                  <div class="font-semibold tabular-nums text-ink-700">${fmt(d.used)}</div>
+                </div>
+                <div>
+                  <div class="text-[9.5px] uppercase tracking-wider text-ink-400">Unit Cost</div>
+                  <div class="font-semibold tabular-nums text-ink-700">${d.cost > 0 ? `${fmt(d.cost)} ֏` : '—'}</div>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between gap-2 pt-1">
+                <button
+                  onclick="useDetailInSale('${d.id}')"
+                  ${canUse ? '' : 'disabled'}
+                  class="flex-1 h-8 rounded-lg text-xs font-medium flex items-center justify-center gap-1 transition ${canUse ? 'bg-[#2F4838] text-white hover:bg-[#23372A]' : 'bg-gray-100 text-gray-400 cursor-not-allowed'}"
+                >
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                  <span>Use in Sale</span>
+                </button>
+                <button onclick="openEditModal('${d.id}')" class="h-8 px-3 rounded-lg bg-[#EDF2EE] text-[#2F4838] text-xs font-medium flex items-center gap-1">
+                  <i data-lucide="pencil" class="w-3 h-3"></i>
+                  <span>Edit</span>
+                </button>
+                <button onclick="confirmDeleteDetail('${d.id}')" class="h-8 w-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+      lucide.createIcons();
+    }
+
+    // ================= PHOTO HANDLING =================
+    function handlePhotoPreview(event, mode) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const dataUrl = e.target.result;
+        if (mode === 'add') {
+          addPhotoData = dataUrl;
+          document.getElementById('add-photo-preview').innerHTML = `<img src="${dataUrl}" class="w-full h-full object-cover" />`;
+          document.getElementById('add-photo-remove').classList.remove('hidden');
+        } else {
+          editPhotoData = dataUrl;
+          document.getElementById('edit-photo-preview').innerHTML = `<img src="${dataUrl}" class="w-full h-full object-cover" />`;
+          document.getElementById('edit-photo-remove').classList.remove('hidden');
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearPhoto(mode) {
+      if (mode === 'add') {
+        addPhotoData = null;
+        document.getElementById('add-photo-input').value = '';
+        document.getElementById('add-photo-preview').innerHTML = `<i data-lucide="image-plus" class="w-6 h-6"></i>`;
+        document.getElementById('add-photo-remove').classList.add('hidden');
+      } else {
+        editPhotoData = '';
+        document.getElementById('edit-photo-input').value = '';
+        const id = document.getElementById('edit-id').value || 'MM';
+        document.getElementById('edit-photo-preview').innerHTML = `<span class="font-serif text-sm">${escapeHtml(id.split('-')[0])}</span>`;
+        document.getElementById('edit-photo-remove').classList.add('hidden');
+      }
+      lucide.createIcons();
+    }
+
+    // ================= ADD DETAIL =================
+    function handleAddDetail(e) {
+      e.preventDefault();
+      const id = document.getElementById('add-id').value.trim().toUpperCase();
+      if (!id) return;
+      if (details.some(d => d.id.toUpperCase() === id)) {
+        showToast(`Detail ID "${id}" already exists`, true);
+        return;
+      }
+      const count = Math.max(0, parseInt(document.getElementById('add-count').value || '0', 10));
+      const used = Math.max(0, parseInt(document.getElementById('add-used').value || '0', 10));
+      const cost = Math.max(0, parseInt(document.getElementById('add-cost').value || '0', 10));
+
+      const newItem = {
+        id,
+        category: document.getElementById('add-cat').value,
+        title: document.getElementById('add-title').value.trim(),
+        initial: count + used,
+        used,
+        count,
+        cost,
+        onWay: document.getElementById('add-onway').checked,
+        note: document.getElementById('add-note').value.trim(),
+        photo: addPhotoData || ''
+      };
+
+      details.unshift(newItem);
+      document.getElementById('form-add-detail').reset();
+      document.getElementById('add-count').value = 10;
+      document.getElementById('add-used').value = 0;
+      document.getElementById('add-cost').value = 0;
+      clearPhoto('add');
+      renderSidebarStats();
+      navigate('details');
+      showToast(`Added ${newItem.id} · ${newItem.title}`);
+    }
+
+    // ================= EDIT & DELETE DETAIL =================
+    function openEditModal(id) {
+      const d = details.find(x => x.id === id);
+      if (!d) return;
+      document.getElementById('edit-original-id').value = d.id;
+      document.getElementById('edit-id').value = d.id;
+      document.getElementById('edit-cat').value = d.category;
+      document.getElementById('edit-title').value = d.title;
+      document.getElementById('edit-count').value = d.count;
+      document.getElementById('edit-used').value = d.used;
+      document.getElementById('edit-cost').value = d.cost;
+      document.getElementById('edit-note').value = d.note || '';
+      document.getElementById('edit-onway').checked = !!d.onWay;
+
+      editPhotoData = d.photo || '';
+      const preview = document.getElementById('edit-photo-preview');
+      const remBtn = document.getElementById('edit-photo-remove');
+      if (d.photo) {
+        preview.innerHTML = `<img src="${d.photo}" class="w-full h-full object-cover" />`;
+        remBtn.classList.remove('hidden');
+      } else {
+        preview.innerHTML = `<span class="font-serif text-sm">${escapeHtml(d.id.split('-')[0])}</span>`;
+        remBtn.classList.add('hidden');
+      }
+
+      document.getElementById('edit-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeEditModal() {
+      document.getElementById('edit-modal').classList.add('hidden');
+    }
+
+    function saveEditDetail(e) {
+      e.preventDefault();
+      const origId = document.getElementById('edit-original-id').value;
+      const newId = document.getElementById('edit-id').value.trim().toUpperCase();
+      if (!newId) return;
+      if (newId !== origId && details.some(x => x.id.toUpperCase() === newId)) {
+        showToast(`Detail ID "${newId}" already exists`, true);
+        return;
+      }
+      const d = details.find(x => x.id === origId);
+      if (!d) return;
+
+      d.id = newId;
+      d.category = document.getElementById('edit-cat').value;
+      d.title = document.getElementById('edit-title').value.trim();
+      d.count = Math.max(0, parseInt(document.getElementById('edit-count').value || '0', 10));
+      d.used = Math.max(0, parseInt(document.getElementById('edit-used').value || '0', 10));
+      d.cost = Math.max(0, parseInt(document.getElementById('edit-cost').value || '0', 10));
+      d.note = document.getElementById('edit-note').value.trim();
+      d.onWay = document.getElementById('edit-onway').checked;
+      d.photo = editPhotoData || '';
+
+      // Sync references in orders & builder if ID changed
+      if (newId !== origId) {
+        orders.forEach(o => o.items.forEach(it => {
+          if (it.detailId === origId) {
+            it.detailId = newId;
+            it.title = d.title;
+            it.category = d.category;
+          }
+        }));
+        builderItems.forEach(bi => {
+          if (bi.detailId === origId) bi.detailId = newId;
+        });
+      }
+
+      closeEditModal();
+      renderSidebarStats();
+      renderDetails();
+      if (currentPage === 'stock') renderStockPage();
+      showToast(`Updated ${d.id} · ${d.title}`);
+    }
+
+    function confirmDeleteDetail(id) {
+      const d = details.find(x => x.id === id);
+      if (!d) return;
+      openConfirmModal(
+        'Delete Detail',
+        `Are you sure you want to remove "${d.id} · ${d.title}" (${d.category}) from inventory? This cannot be undone.`,
+        'Delete Detail',
+        () => {
+          details = details.filter(x => x.id !== id);
+          builderItems = builderItems.filter(bi => bi.detailId !== id);
+          renderSidebarStats();
+          renderDetails();
+          showToast(`Deleted ${d.id}`);
+        }
+      );
+    }
+
+    // ================= NEW SALE — MUSEUM BUILDER =================
+    function openNewSale() {
+      applyPricePreset(16900);
+      navigate('new-sale');
+    }
+
+    function useDetailInSale(id) {
+      const d = details.find(x => x.id === id);
+      if (!d || d.count <= 0 || d.onWay) return;
+      const existing = builderItems.find(bi => bi.detailId === id);
+      if (existing) {
+        if (existing.qty < d.count) existing.qty += 1;
+        else {
+          showToast(`Max available stock (${d.count}) reached for ${d.title}`, true);
+          return;
+        }
+      } else {
+        builderItems.push({ detailId: id, qty: 1 });
+      }
+      navigate('new-sale');
+      showToast(`Added ${d.category} · ${d.title} to Museum Builder`);
+    }
+
+    function applyPricePreset(preset) {
+      const priceInput = document.getElementById('sale-price');
+      document.querySelectorAll('.price-preset-btn').forEach(btn => {
+        btn.classList.toggle('price-preset-active', String(btn.dataset.pricePreset) === String(preset));
+      });
+      if (preset !== 'custom') {
+        priceInput.value = preset;
+      } else {
+        priceInput.focus();
+        priceInput.select();
+      }
+      renderSaleSummary();
+    }
+
+    function onSalePriceManualInput() {
+      const val = Number(document.getElementById('sale-price').value || 0);
+      const match = val === 13900 ? '13900' : val === 16900 ? '16900' : 'custom';
+      document.querySelectorAll('.price-preset-btn').forEach(btn => {
+        btn.classList.toggle('price-preset-active', btn.dataset.pricePreset === match);
+      });
+      renderSaleSummary();
+    }
+
+    function renderDetailPickerOptions() {
+      const cat = document.getElementById('picker-cat').value;
+      const q = (document.getElementById('picker-search').value || '').trim().toLowerCase();
+      const select = document.getElementById('picker-detail');
+
+      const available = details.filter(d => {
+        if (d.count <= 0 || d.onWay) return false;
+        if (cat !== 'All' && d.category !== cat) return false;
+        if (q) {
+          const hay = `${d.id} ${d.category} ${d.title}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (!available.length) {
+        select.innerHTML = `<option value="">No available details found</option>`;
+        return;
+      }
+
+      select.innerHTML = available.map(d => {
+        const costTxt = d.cost > 0 ? ` · ${fmt(d.cost)} ֏` : '';
+        return `<option value="${d.id}">[${d.id}] ${d.category} — ${d.title} (${d.count} left${costTxt})</option>`;
+      }).join('');
+    }
+
+    function addSelectedDetailToBuilder() {
+      const id = document.getElementById('picker-detail').value;
+      const qty = Math.max(1, parseInt(document.getElementById('picker-qty').value || '1', 10));
+      if (!id) {
+        showToast('Please select an available detail', true);
+        return;
+      }
+      const d = details.find(x => x.id === id);
+      if (!d) return;
+
+      const existing = builderItems.find(bi => bi.detailId === id);
+      const newQty = (existing ? existing.qty : 0) + qty;
+      if (newQty > d.count) {
+        showToast(`Only ${d.count} pcs available for ${d.title}`, true);
+        return;
+      }
+      if (existing) existing.qty = newQty;
+      else builderItems.push({ detailId: id, qty });
+
+      document.getElementById('picker-qty').value = 1;
+      renderBuilderItems();
+      renderSaleSummary();
+    }
+
+    function stepBuilderQty(id, delta) {
+      const item = builderItems.find(bi => bi.detailId === id);
+      const d = details.find(x => x.id === id);
+      if (!item || !d) return;
+      const next = item.qty + delta;
+      if (next <= 0) {
+        builderItems = builderItems.filter(bi => bi.detailId !== id);
+      } else if (next > d.count) {
+        showToast(`Max available stock (${d.count}) reached`, true);
+        return;
+      } else {
+        item.qty = next;
+      }
+      renderBuilderItems();
+      renderSaleSummary();
+    }
+
+    function removeBuilderItem(id) {
+      builderItems = builderItems.filter(bi => bi.detailId !== id);
+      renderBuilderItems();
+      renderSaleSummary();
+    }
+
+    function clearBuilder() {
+      builderItems = [];
+      renderBuilderItems();
+      renderSaleSummary();
+    }
+
+    function renderBuilderItems() {
+      const container = document.getElementById('builder-items-container');
+      const countLbl = document.getElementById('builder-types-label');
+      const clearBtn = document.getElementById('btn-clear-builder');
+
+      countLbl.textContent = builderItems.length;
+      clearBtn.classList.toggle('hidden', builderItems.length === 0);
+
+      if (!builderItems.length) {
+        container.innerHTML = `
+          <div class="rounded-xl border border-dashed border-[#2F4838]/20 bg-[#F7F6F1]/60 p-6 text-center">
+            <div class="w-9 h-9 rounded-full bg-white border border-[#2F4838]/12 text-[#2F4838]/50 mx-auto mb-2 flex items-center justify-center">
+              <i data-lucide="layers" class="w-4 h-4"></i>
+            </div>
+            <div class="text-xs font-medium text-ink-700">No details added yet</div>
+            <div class="text-[11px] text-ink-400 mt-0.5">Pick frames, statues, figures, papers, or lights above to build this museum</div>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      container.innerHTML = builderItems.map(bi => {
+        const d = details.find(x => x.id === bi.detailId);
+        if (!d) return '';
+        const subtotal = d.cost * bi.qty;
+        return `
+          <div class="flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-[#F7F6F1] border border-[#2F4838]/12">
+            <div class="flex items-center gap-2.5 min-w-0">
+              ${thumbHTML(d, 'w-8 h-8')}
+              <div class="min-w-0">
+                <div class="text-xs font-semibold text-ink-900 truncate">
+                  ${escapeHtml(d.title)}
+                  <span class="font-normal text-ink-400">· ${escapeHtml(d.category)}</span>
+                </div>
+                <div class="text-[10.5px] text-ink-500 tabular-nums">
+                  ${escapeHtml(d.id)} · ${d.count} in stock ${d.cost > 0 ? `· ${fmt(d.cost)} ֏/pc (${fmt(subtotal)} ֏)` : '· Cost 0 ֏'}
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <div class="flex items-center bg-white rounded-lg border border-[#2F4838]/15 p-0.5">
+                <button type="button" onclick="stepBuilderQty('${d.id}', -1)" class="w-6 h-6 rounded hover:bg-[#EDF2EE] text-ink-900 font-semibold flex items-center justify-center">−</button>
+                <span class="w-7 text-center text-xs font-bold tabular-nums">${bi.qty}</span>
+                <button type="button" onclick="stepBuilderQty('${d.id}', 1)" class="w-6 h-6 rounded hover:bg-[#EDF2EE] text-ink-900 font-semibold flex items-center justify-center">+</button>
+              </div>
+              <button type="button" onclick="removeBuilderItem('${d.id}')" class="w-7 h-7 rounded-lg hover:bg-rose-50 text-ink-400 hover:text-rose-600 flex items-center justify-center">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function renderSaleSummary() {
+      const salePrice = Math.max(0, Number(document.getElementById('sale-price').value || 0));
+      const extraCost = Math.max(0, Number(document.getElementById('sale-extra-cost').value || 0));
+
+      let totalPieces = 0;
+      let compCost = 0;
+      builderItems.forEach(bi => {
+        const d = details.find(x => x.id === bi.detailId);
+        if (!d) return;
+        totalPieces += bi.qty;
+        compCost += d.cost * bi.qty;
+      });
+
+      const netIncome = salePrice - compCost - extraCost;
+      const margin = salePrice > 0 ? Math.round((netIncome / salePrice) * 100) : 0;
+
+      document.getElementById('sum-types').textContent = builderItems.length;
+      document.getElementById('sum-pieces').textContent = `${fmt(totalPieces)} pcs`;
+      document.getElementById('sum-comp-cost').textContent = `${fmt(compCost)} ֏`;
+      document.getElementById('sum-extra-cost').textContent = `${fmt(extraCost)} ֏`;
+      document.getElementById('sum-sale-price').textContent = `${fmt(salePrice)} ֏`;
+      document.getElementById('sum-margin').textContent = `${margin}%`;
+      document.getElementById('sum-margin-pill').textContent = `${margin}% margin`;
+      const netEl = document.getElementById('sum-net-income');
+      netEl.textContent = `${fmt(netIncome)} ֏`;
+      netEl.className = netIncome >= 0
+        ? 'text-xl font-bold text-[#2F4838] tabular-nums'
+        : 'text-xl font-bold text-rose-600 tabular-nums';
+    }
+
+    function completeSale() {
+      const salePrice = Math.max(0, Number(document.getElementById('sale-price').value || 0));
+      if (salePrice <= 0) {
+        showToast('Please enter a valid Sale Price', true);
+        return;
+      }
+      if (!builderItems.length) {
+        showToast('Add at least one used detail to complete the sale', true);
+        return;
+      }
+
+      // Validate stock & build items snapshot
+      const orderItems = [];
+      for (const bi of builderItems) {
+        const d = details.find(x => x.id === bi.detailId);
+        if (!d || bi.qty > d.count) {
+          showToast(`Insufficient stock for ${d ? d.title : bi.detailId}`, true);
+          return;
+        }
+        orderItems.push({
+          detailId: d.id,
+          category: d.category,
+          title: d.title,
+          qty: bi.qty,
+          unitCost: d.cost
+        });
+      }
+
+      // Deduct stock & increment used
+      orderItems.forEach(it => {
+        const d = details.find(x => x.id === it.detailId);
+        if (d) {
+          d.count = Math.max(0, d.count - it.qty);
+          d.used += it.qty;
+        }
+      });
+
+      const nextNum = orders.length + 1;
+      const orderId = `MM-${String(nextNum).padStart(3, '0')}`;
+      const newOrder = {
+        id: orderId,
+        date: document.getElementById('sale-date').value || TODAY_STR,
+        theme: document.getElementById('sale-theme').value.trim() || `Custom Mini Museum (${orderItems.length} detail types)`,
+        customer: document.getElementById('sale-customer').value.trim() || 'Walk-in / Direct',
+        phone: document.getElementById('sale-phone').value.trim(),
+        salePrice,
+        extraCost: Math.max(0, Number(document.getElementById('sale-extra-cost').value || 0)),
+        note: document.getElementById('sale-note').value.trim(),
+        items: orderItems
+      };
+
+      orders.unshift(newOrder);
+      expandedOrders.add(orderId);
+
+      // Reset builder form
+      builderItems = [];
+      document.getElementById('sale-theme').value = '';
+      document.getElementById('sale-customer').value = '';
+      document.getElementById('sale-phone').value = '';
+      document.getElementById('sale-extra-cost').value = '0';
+      document.getElementById('sale-note').value = '';
+
+      renderSidebarStats();
+      navigate('sells');
+      showToast(`Sale ${orderId} completed · Stock updated`);
+    }
+
+    // ================= PAGE: SALES HISTORY =================
+    function setDatePreset(preset) {
+      currentPreset = preset;
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        const active = btn.dataset.preset === preset;
+        btn.className = active
+          ? 'preset-btn px-3 py-1.5 rounded-lg text-xs font-medium transition bg-[#2F4838] text-white'
+          : 'preset-btn px-3 py-1.5 rounded-lg text-xs font-medium transition bg-[#F7F6F1] text-ink-700 hover:bg-[#EDF2EE]';
+      });
+
+      const startEl = document.getElementById('hist-start');
+      const endEl = document.getElementById('hist-end');
+      if (preset === 'all') {
+        startEl.value = '';
+        endEl.value = '';
+      } else if (preset === 'today') {
+        startEl.value = TODAY_STR;
+        endEl.value = TODAY_STR;
+      } else if (preset === '7d') {
+        startEl.value = '2026-12-20';
+        endEl.value = TODAY_STR;
+      } else if (preset === 'month') {
+        startEl.value = '2026-12-01';
+        endEl.value = '2026-12-31';
+      }
+      renderSalesHistory();
+    }
+
+    function toggleOrderExpand(id) {
+      if (expandedOrders.has(id)) expandedOrders.delete(id);
+      else expandedOrders.add(id);
+      renderSalesHistory();
+    }
+
+    function confirmDeleteOrder(id) {
+      openConfirmModal(
+        'Delete Sale Order',
+        `Remove order ${id} from Sales History? Note: Stock counts will remain as currently recorded.`,
+        'Delete Order',
+        () => {
+          orders = orders.filter(o => o.id !== id);
+          expandedOrders.delete(id);
+          renderSidebarStats();
+          renderSalesHistory();
+          showToast(`Deleted order ${id}`);
+        }
+      );
+    }
+
+    function renderSalesHistory() {
+      const start = document.getElementById('hist-start').value;
+      const end = document.getElementById('hist-end').value;
+
+      const filtered = orders.filter(o => {
+        if (start && o.date < start) return false;
+        if (end && o.date > end) return false;
+        return true;
+      });
+
+      let totalDetailsUsed = 0;
+      let totalCost = 0;
+      let totalRevenue = 0;
+
+      filtered.forEach(o => {
+        const f = calcOrderFinancials(o);
+        totalDetailsUsed += f.pieces;
+        totalCost += f.totalCost;
+        totalRevenue += f.revenue;
+      });
+
+      const totalIncome = totalRevenue - totalCost;
+      const margin = totalRevenue > 0 ? Math.round((totalIncome / totalRevenue) * 100) : 0;
+
+      document.getElementById('ov-museums').textContent = fmt(filtered.length);
+      document.getElementById('ov-details-used').textContent = `${fmt(totalDetailsUsed)} pcs`;
+      document.getElementById('ov-cost').textContent = `${fmt(totalCost)} ֏`;
+      document.getElementById('ov-revenue').textContent = `${fmt(totalRevenue)} ֏`;
+      document.getElementById('ov-income').textContent = `${fmt(totalIncome)} ֏`;
+      document.getElementById('ov-margin').textContent = `${margin}%`;
+
+      const listEl = document.getElementById('orders-list');
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="bg-white rounded-2xl border border-[#2F4838]/12 p-10 text-center text-xs text-ink-400">No museum sales found in this date range.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(o => {
+        const f = calcOrderFinancials(o);
+        const isOpen = expandedOrders.has(o.id);
+        const previewChips = o.items.slice(0, 4).map(it =>
+          `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] bg-[#F7F6F1] text-ink-700 border border-[#2F4838]/10">${escapeHtml(it.category)} · <strong class="font-medium text-ink-900">${escapeHtml(it.title)}</strong> <span class="text-[#2F4838] font-semibold">×${it.qty}</span></span>`
+        ).join('');
+        const extraCount = o.items.length > 4
+          ? `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-medium bg-[#EDF2EE] text-[#2F4838]">+${o.items.length - 4} more</span>`
+          : '';
+
+        return `
+          <div class="bg-white rounded-2xl border border-[#2F4838]/12 overflow-hidden shadow-[0_2px_10px_rgba(47,72,56,0.03)]">
+            <div class="p-4 space-y-3">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-[#EDF2EE] text-[#2F4838]">${escapeHtml(o.id)}</span>
+                    <span class="text-xs font-semibold text-ink-900">${escapeHtml(o.theme)}</span>
+                  </div>
+                  <div class="text-[11px] text-ink-500 mt-1 flex items-center gap-2 flex-wrap">
+                    <span class="inline-flex items-center gap-1"><i data-lucide="calendar" class="w-3 h-3 text-ink-400"></i>${escapeHtml(o.date)}</span>
+                    <span>·</span>
+                    <span class="inline-flex items-center gap-1"><i data-lucide="user" class="w-3 h-3 text-ink-400"></i>${escapeHtml(o.customer)}</span>
+                    ${o.phone ? `<span>· ${escapeHtml(o.phone)}</span>` : ''}
+                  </div>
+                </div>
+
+                <div class="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                  <div class="text-left sm:text-right">
+                    <div class="text-xs font-bold text-ink-900 tabular-nums">${fmt(f.revenue)} ֏</div>
+                    <div class="text-[11px] font-semibold text-[#2F4838] tabular-nums">Net +${fmt(f.netIncome)} ֏ <span class="text-[#9A783C]">(${f.margin}%)</span></div>
+                  </div>
+                  <div class="flex items-center gap-1">
+                    <button onclick="toggleOrderExpand('${o.id}')" class="h-8 px-2.5 rounded-lg bg-[#F7F6F1] hover:bg-[#EDF2EE] text-xs font-medium text-[#2F4838] flex items-center gap-1 transition">
+                      <span>${isOpen ? 'Hide' : 'Details'}</span>
+                      <i data-lucide="${isOpen ? 'chevron-up' : 'chevron-down'}" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button onclick="confirmDeleteOrder('${o.id}')" title="Delete Order" class="w-8 h-8 rounded-lg hover:bg-rose-50 text-ink-400 hover:text-rose-600 flex items-center justify-center transition">
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Chip preview of used details -->
+              <div class="flex flex-wrap gap-1.5">
+                ${previewChips}
+                ${extraCount}
+              </div>
+            </div>
+
+            ${isOpen ? `
+              <div class="border-t border-[#2F4838]/10 bg-[#F7F6F1]/60 p-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-500">
+                  <div class="flex flex-wrap items-center gap-3">
+                    <span>Components Cost: <strong class="text-ink-900 tabular-nums">${fmt(f.compCost)} ֏</strong></span>
+                    <span>Extra / Delivery: <strong class="text-rose-600 tabular-nums">${fmt(f.extraCost)} ֏</strong></span>
+                    <span>Total Used: <strong class="text-ink-900 tabular-nums">${fmt(f.pieces)} pcs</strong></span>
+                  </div>
+                  ${o.note ? `<div class="inline-flex items-center gap-1 text-ink-700 bg-white px-2.5 py-1 rounded-lg border border-[#2F4838]/10"><i data-lucide="sticky-note" class="w-3 h-3 text-[#B59150]"></i>${escapeHtml(o.note)}</div>` : ''}
+                </div>
+
+                <div class="bg-white rounded-xl border border-[#2F4838]/10 overflow-hidden">
+                  <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs">
+                      <thead>
+                        <tr class="bg-[#F7F6F1] border-b border-[#2F4838]/10 text-[10px] font-semibold uppercase tracking-wider text-ink-500">
+                          <th class="py-2 pl-3 pr-2">Detail</th>
+                          <th class="py-2 px-2">Category</th>
+                          <th class="py-2 px-2 text-center">Qty Used</th>
+                          <th class="py-2 px-2 text-right">Unit Cost</th>
+                          <th class="py-2 pl-2 pr-3 text-right">Subtotal</th>
+                        </tr>
+                      </thead>
+                      <tbody class="divide-y divide-[#2F4838]/8">
+                        ${o.items.map(it => `
+                          <tr>
+                            <td class="py-2 pl-3 pr-2 font-medium text-ink-900">
+                              <span class="text-[#2F4838] font-semibold mr-1.5">${escapeHtml(it.detailId)}</span>${escapeHtml(it.title)}
+                            </td>
+                            <td class="py-2 px-2 text-ink-500">${escapeHtml(it.category)}</td>
+                            <td class="py-2 px-2 text-center font-semibold tabular-nums">${fmt(it.qty)}</td>
+                            <td class="py-2 px-2 text-right tabular-nums text-ink-500">${it.unitCost > 0 ? `${fmt(it.unitCost)} ֏` : '—'}</td>
+                            <td class="py-2 pl-2 pr-3 text-right font-medium tabular-nums">${it.unitCost * it.qty > 0 ? `${fmt(it.unitCost * it.qty)} ֏` : '0 ֏'}</td>
+                          </tr>
+                        `).join('')}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    // ================= PAGE: QUICK STOCK =================
+    function adjustStock(id, delta) {
+      const d = details.find(x => x.id === id);
+      if (!d) return;
+      d.count = Math.max(0, d.count + delta);
+      renderSidebarStats();
+      renderStockPage();
+    }
+
+    function toggleOnWay(id) {
+      const d = details.find(x => x.id === id);
+      if (!d) return;
+      d.onWay = !d.onWay;
+      renderSidebarStats();
+      renderStockPage();
+      showToast(`${d.id} marked as ${getStatus(d)}`);
+    }
+
+    function renderStockPage() {
+      const q = (document.getElementById('stock-search').value || '').trim().toLowerCase();
+      const cat = document.getElementById('stock-page-cat').value;
+
+      const list = details.filter(d => {
+        if (cat !== 'All' && d.category !== cat) return false;
+        if (q) {
+          const hay = `${d.id} ${d.category} ${d.title}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const container = document.getElementById('stock-list');
+      if (!list.length) {
+        container.innerHTML = `<div class="py-8 text-center text-xs text-ink-400">No matching details found.</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map(d => `
+        <div class="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div class="flex items-center gap-3 min-w-0">
+            ${thumbHTML(d, 'w-9 h-9')}
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-xs font-bold text-[#2F4838]">${escapeHtml(d.id)}</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#F7F6F1] text-ink-700 border border-[#2F4838]/10">${escapeHtml(d.category)}</span>
+                <span class="text-xs font-medium text-ink-900 truncate">${escapeHtml(d.title)}</span>
+              </div>
+              <div class="text-[11px] text-ink-400 tabular-nums mt-0.5">Used: ${fmt(d.used)} pcs ${d.cost > 0 ? `· ${fmt(d.cost)} ֏/pc` : ''}</div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+            <button type="button" onclick="toggleOnWay('${d.id}')" title="Click to switch In Stock ↔ On The Way" class="cursor-pointer transition hover:opacity-85">
+              ${statusBadgeHTML(d)}
+            </button>
+            <div class="flex items-center bg-[#F7F6F1] rounded-lg border border-[#2F4838]/15 p-0.5">
+              <button type="button" onclick="adjustStock('${d.id}', -1)" class="w-7 h-7 rounded-md hover:bg-white text-ink-900 font-semibold flex items-center justify-center transition">−</button>
+              <span class="w-9 text-center text-xs font-bold tabular-nums ${d.count === 0 ? 'text-rose-600' : isLowStock(d) ? 'text-[#9A783C]' : 'text-ink-900'}">${fmt(d.count)}</span>
+              <button type="button" onclick="adjustStock('${d.id}', 1)" class="w-7 h-7 rounded-md hover:bg-white text-ink-900 font-semibold flex items-center justify-center transition">+</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    // ================= INIT =================
+    document.addEventListener('DOMContentLoaded', () => {
+      populateCategorySelects();
+      renderSidebarStats();
+      navigate('details');
+    });
+  </script>
+</body>
+</html>
